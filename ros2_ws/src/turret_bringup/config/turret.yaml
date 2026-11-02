@@ -1,0 +1,98 @@
+# Every tunable / hardware-specific number in one place.
+#
+# Integrating hardware = measure these and edit this file, no code changes.
+# Values marked MEASURE are placeholders until the turret is built.
+# Write floats with a decimal point (1.0, not 1) — ROS rejects type changes.
+# Anything here can also be tuned live:  ros2 param set /planning max_speed 5.5
+
+# Shared by every node that needs them (planning + sim).
+/**:
+  ros__parameters:
+    gravity: 9.81
+    pivot_height: 0.10        # MEASURE: elevation pivot above turret_base origin, m
+    nozzle_length: 0.08       # MEASURE: pivot -> nozzle tip, m
+    drag_coefficient: 0.0     # 1/m; tune from test shots if long shots fall short
+
+perception:
+  ros__parameters:
+    mode: aruco               # aruco | color
+    image_topic: /camera/camera/color/image_raw
+    camera_info_topic: /camera/camera/color/camera_info
+    depth_topic: /camera/camera/aligned_depth_to_color/image_raw
+    depth_scale: 0.001
+    aruco_dictionary: DICT_4X4_50
+    marker_size: 0.10         # MEASURE: printed tag's black square edge, m
+    target_id: -1             # -1 = any tag
+    hsv_lower: [0, 120, 70]   # red; tune with a color picker on a real image
+    hsv_upper: [10, 255, 255]
+    min_area: 200.0
+    object_width: 0.10        # MEASURE: color target width, m (only used without depth)
+    min_confidence: 0.3
+    camera_xyz: [0.05, 0.0, 0.15]       # MEASURE: calibrate_extrinsic
+    camera_rpy_deg: [0.0, 0.0, 0.0]     # MEASURE: calibrate_extrinsic
+    publish_debug_image: true
+
+planning:
+  ros__parameters:
+    min_speed: 3.0            # MEASURE: fit_pump (slowest usable stream), m/s
+    max_speed: 6.0            # MEASURE: fit_pump (pump at full duty), m/s
+    min_elevation_deg: -20.0  # MEASURE: mechanical limits of the barrel
+    max_elevation_deg: 60.0
+    allow_high_arc: false
+    speed_samples: 20
+    azimuth_trim_deg: 0.0     # TUNE: if shots consistently go left/right
+    elevation_trim_deg: 0.0   # TUNE: if shots consistently go high/low
+
+patrol:
+  ros__parameters:
+    control_rate: 20.0
+    scan_speed: 0.3
+    sweep_period: 0.0         # >0 reverses the scan every N s (keeps the tube from winding up)
+    scan_elevation_deg: 10.0
+    kp: 1.0
+    max_track_speed: 0.5
+    aim_tolerance_deg: 2.0
+    settle_time: 0.5
+    target_timeout: 1.0
+    fire_duration: 0.5
+    cooldown: 2.0
+    armed: false              # SAFETY: launch with armed:=true to fire
+
+hardware:
+  ros__parameters:
+    port: /dev/ttyACM0        # '' = dry run
+    baud: 115200
+    send_rate: 20.0
+    command_timeout: 0.5
+    max_fire_duration: 2.0
+    boot_delay: 2.0
+    elevation_min_us: 500     # MEASURE: servo datasheet / sweep test
+    elevation_max_us: 2500
+    elevation_range_deg: 180.0
+    elevation_zero_deg: 90.0  # MEASURE: servo angle with the barrel level
+    elevation_direction: 1    # -1 if the barrel goes down when it should go up
+    elevation_limit_min_deg: 0.0
+    elevation_limit_max_deg: 180.0
+    base_stop_us: 1500        # MEASURE: pulse where the base stands still
+    base_span_us: 500
+    base_deadband_us: 30      # MEASURE: smallest offset that moves it
+    base_direction: 1         # -1 if positive speed turns clockwise
+    base_max_rate: 3.0        # MEASURE: rad/s at full speed (RViz estimate only)
+    pump_speeds: [3.0, 6.0]   # MEASURE: fit_pump
+    pump_duties: [128, 255]   # MEASURE: fit_pump
+
+sim:
+  ros__parameters:
+    base_max_rate: 3.0
+    elevation_slew_rate: 4.0
+    speed_error: 0.0          # try 0.05 to see what a 5% pump miscalibration does
+    camera_hfov_deg: 69.0
+    camera_vfov_deg: 42.0
+    max_range: 6.0
+    noise_std: 0.01
+    detection_rate: 15.0
+    target_positions: [2.0, 1.0, 0.0, -1.5, 2.0, 0.2, 0.5, -3.0, 0.1]
+    target_radius: 0.10
+    respawn_on_hit: true
+    seed: 0
+    physics_rate: 50.0

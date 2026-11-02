@@ -12,6 +12,8 @@ find_package(geometry_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/TargetLocation.msg"
   "msg/AimCommand.msg"
+  "msg/TurretCommand.msg"
+  "srv/Fire.srv"
   DEPENDENCIES std_msgs geometry_msgs
 )
 

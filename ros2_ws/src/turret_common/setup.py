@@ -14,7 +14,7 @@ setup(
     zip_safe=True,
     maintainer='rath hy',
     maintainer_email='puthyrathy@gmail.com',
-    description='Shared topic and frame names for the water turret.',
+    description='Shared topic/frame names and node helpers for the water turret.',
     license='MIT',
     tests_require=['pytest'],
 )

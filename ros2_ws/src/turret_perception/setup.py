@@ -14,12 +14,13 @@ setup(
     zip_safe=True,
     maintainer='rath hy',
     maintainer_email='puthyrathy@gmail.com',
-    description='Detects the target (ArUco / HSV) and publishes TargetLocation.',
+    description='Detects the target (ArUco / HSV color) and publishes TargetLocation.',
     license='MIT',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
             'perception_node = turret_perception.perception_node:main',
+            'image_source_node = turret_perception.image_source_node:main',
         ],
     },
 )

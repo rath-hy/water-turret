@@ -79,3 +79,24 @@ physical turret exists. Minimal functional system first, then augment.
 ## Conventions / notes
 
 - Test ROS nodes by unit-testing topics, services, and actions (per the proposal).
+
+## Implementation status (2026-11-01)
+
+All 8 priorities have a first implementation. 71 tests pass in Docker (`docker/Dockerfile`).
+See README.md for packages, interfaces, and run/calibration steps. Decisions made
+along the way (they refine the original design above):
+
+- 4 runtime nodes + a simulator: perception → planning → patrol → **hardware** (Arduino
+  bridge). `turret_sim` replaces perception + hardware for testing.
+- Patrol is the only node that commands actuators (`/turret/command`); firing is the
+  `/turret/fire` service. Patrol starts disarmed (`armed:=true` to fire).
+- Custom serial protocol (not pyfirmata): `C <base_us> <elev_us> <duty>`, with a 500 ms
+  watchdog in the firmware. All calibration lives on the Pi as parameters.
+- The camera is assumed to rotate with the base. The base is a continuous servo
+  (speed control), so aiming closes the loop through the camera.
+- Pure logic modules never import rclpy; `*_node.py` files are thin wrappers.
+- Gotcha: node-specific sections in a params YAML beat global `-p`/launch-dict
+  overrides. The launch files merge overrides via `turret_bringup/config.py`, and tests
+  use node-scoped `-p node:param:=value`.
+- Still to validate on real hardware: everything marked `MEASURE` in
+  `turret_bringup/config/turret.yaml`, plus the RViz config (not yet opened in a GUI).

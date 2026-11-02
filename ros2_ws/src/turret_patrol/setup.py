@@ -14,7 +14,7 @@ setup(
     zip_safe=True,
     maintainer='rath hy',
     maintainer_email='puthyrathy@gmail.com',
-    description='Scan / aim / fire state machine.',
+    description='Scan / track / fire state machine.',
     license='MIT',
     tests_require=['pytest'],
     entry_points={

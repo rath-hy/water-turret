@@ -3,9 +3,12 @@
 <package format="3">
   <name>turret_common</name>
   <version>0.1.0</version>
-  <description>Shared topic and frame names for the water turret.</description>
+  <description>Shared topic/frame names and node helpers for the water turret.</description>
   <maintainer email="puthyrathy@gmail.com">rath hy</maintainer>
   <license>MIT</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
 

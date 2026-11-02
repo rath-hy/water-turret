@@ -3,11 +3,18 @@
 <package format="3">
   <name>turret_perception</name>
   <version>0.1.0</version>
-  <description>Detects the target (ArUco / HSV) and publishes TargetLocation.</description>
+  <description>Detects the target (ArUco / HSV color) and publishes TargetLocation.</description>
   <maintainer email="puthyrathy@gmail.com">rath hy</maintainer>
   <license>MIT</license>
 
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
   <exec_depend>turret_interfaces</exec_depend>
   <exec_depend>turret_common</exec_depend>
 

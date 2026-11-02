@@ -3,7 +3,7 @@
 <package format="3">
   <name>turret_patrol</name>
   <version>0.1.0</version>
-  <description>Scan / aim / fire state machine.</description>
+  <description>Scan / track / fire state machine.</description>
   <maintainer email="puthyrathy@gmail.com">rath hy</maintainer>
   <license>MIT</license>
 
