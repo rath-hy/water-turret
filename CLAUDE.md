@@ -1,0 +1,81 @@
+# Water Turret — Project Context
+
+Context for Claude Code. This is the EECS/ME C106A (Fall 2026) final project.
+I ("the user") am the **software lead** and own all the software.
+
+## What we're building
+
+A **two-axis robotic water turret**: it scans for a target, detects it, computes
+where to aim and how hard to fire, then shoots a water stream to hit it.
+
+- **Target**: an ArUco tag (primary) or an object of a specific color (HSV).
+- **Two axes**: a 360° continuous servo rotates the base (azimuth / horizontal aim),
+  a 180° servo sets the elevation (firing angle).
+- **Firing**: an air/water pump pushes water out of a syringe/tube nozzle.
+
+## Hardware architecture
+
+- **Main compute**: Raspberry Pi (target: 4GB) running **ROS2 Humble** on Ubuntu 22.04.
+  (Fallback if the Pi is delayed: run **Humble in Docker on a Jetson Nano 2GB** — a
+  plain `ubuntu:22.04` + `ros-humble-ros-base` container, CPU-only. The Nano has only
+  2GB RAM, so the Pi is preferred. Either way, build on Humble so code ports untouched.)
+- **Camera**: **Intel RealSense** depth camera. Chosen over the Stereolabs ZED because
+  the RealSense computes depth on-camera (no CUDA / no GPU needed), runs on the Pi over
+  USB, and matches the Lab 5 pipeline. We need depth because the ballistics
+  (firing angle + pressure) require the target's distance, which a mono webcam can't give.
+- **Servo control**: **Arduino Uno** driven from the Pi over serial (pyfirmata or a
+  simple custom serial protocol). The Arduino does the PWM to the two servos.
+
+## ROS2
+
+- Distro: **Humble** everywhere (Pi, any Jetson container, lab machines) so nodes
+  interoperate and code is portable. Packages are **ament_python**; executables are
+  registered in `setup.py` `console_scripts`.
+
+## Node design (3 nodes)
+
+1. **Perception node** — subscribes to the RealSense image / point cloud, detects the
+   ArUco tag (`cv2.aruco`, `solvePnP`) or an HSV color blob, and publishes the target's
+   3D position. Developable now on a laptop webcam / sample images; swap in the
+   RealSense topic later.
+2. **Planning + kinematics node** — takes the target position and computes the aim:
+   - azimuth `= atan2(y, x)` for the base servo
+   - elevation angle + required launch speed/pressure via **projectile motion**
+     (same physics as HW0, optional drag model)
+   - maps aim → servo angles → Arduino commands
+3. **Patrol node** — state machine: spin-and-scan → target detected → stop → aim →
+   fire → resume scanning. Testable now with mocked "target detected" messages.
+
+## Interfaces
+
+Define the custom messages early (e.g. `TargetLocation.msg`: position x/y/z in turret
+frame, dimensions/confidence) and fix topic names, so the three nodes can be built and
+unit-tested independently.
+
+## Key engineering principle
+
+**Parameterize every hardware-specific value** — servo PWM min/max, the camera→turret
+extrinsic transform, and the pressure↔launch-velocity ballistic curve — as ROS2
+parameters / config, NOT hardcoded. Then integrating hardware = measure a few numbers
+and plug them in, not write new code.
+
+## Approach: software-first, parallel to the hardware build
+
+Build and unit-test the whole pipeline against synthetic/recorded data, mocks, and an
+**RViz visualization** (feed synthetic targets, watch the turret aim) BEFORE the
+physical turret exists. Minimal functional system first, then augment.
+
+## Current priorities (parallel to hardware, in order)
+
+1. Workspace + package skeleton + **message/topic definitions** (locks interfaces for teammates)
+2. **Ballistics / planning node** (pure math, unit-testable, self-contained)
+3. **Kinematics node** (target → servo angles; parameterize extrinsic + PWM ranges)
+4. **Perception node** (ArUco / HSV on laptop webcam or sample images)
+5. **Patrol state machine** (mocked inputs)
+6. **Arduino comms layer + firmware** (test with bare Arduino / breadboard servo)
+7. **RViz simulation harness** (synthetic targets → full pipeline, end-to-end de-risk)
+8. **Calibration code** (RealSense intrinsics/extrinsics, Lab 6 `calibrate.py` as template) + unit/integration tests
+
+## Conventions / notes
+
+- Test ROS nodes by unit-testing topics, services, and actions (per the proposal).
