@@ -1,0 +1,184 @@
+<title>Turret Hardware Answers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Archivo:wght@600;800&display=swap">
+<style>
+/* Layout: one reading column, like a lab notebook page; three answer sections, each opening with a short verdict. */
+:root {
+  --bg: #f5f7f8; --surface: #ffffff; --fg: #17222a; --muted: #57666f;
+  --line: #d6dee2; --accent: #0b6e99; --accent-soft: #e2f0f6;
+  --warn: #9a5b00; --warn-soft: #fbf0dc; --ok: #1f7a4a; --ok-soft: #e1f3e8;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1619; --surface: #162127; --fg: #e3eaee; --muted: #93a3ac;
+  --line: #2a3a42; --accent: #4fb3dd; --accent-soft: #15303c;
+  --warn: #f0b45a; --warn-soft: #33270f; --ok: #5fcf8f; --ok-soft: #12301f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1619; --surface: #162127; --fg: #e3eaee; --muted: #93a3ac;
+  --line: #2a3a42; --accent: #4fb3dd; --accent-soft: #15303c;
+  --warn: #f0b45a; --warn-soft: #33270f; --ok: #5fcf8f; --ok-soft: #12301f; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 40px; }
+header { display: grid; gap: 8px; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 800 clamp(28px, 5vw, 40px)/1.1 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 24px/1.2 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 16px/1.3 var(--body); margin: 8px 0 0; }
+p, ul, ol { margin: 0; max-width: 65ch; }
+ul, ol { padding-left: 1.2em; display: grid; gap: 6px; }
+.lede { color: var(--muted); }
+section { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 28px; }
+.verdict { background: var(--accent-soft); border-radius: 6px; padding: 12px 14px; font-weight: 600; max-width: none; }
+.verdict.warn { background: var(--warn-soft); }
+.note { background: var(--warn-soft); border-radius: 6px; padding: 12px 14px; max-width: none; }
+.note b { color: var(--warn); }
+code { font: 14px var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+pre { font: 13px/1.5 var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 12px 14px; margin: 0; overflow-x: auto; }
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 12px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--mono); white-space: nowrap; }
+tr.total td { font-weight: 600; }
+.pill { font: 600 11px var(--mono); letter-spacing: .05em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.rails { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.rail { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.rail h3 { margin: 0; }
+.rail .v { font: 600 13px var(--mono); color: var(--accent); }
+.muted { color: var(--muted); font-size: 14px; }
+a { color: var(--accent); }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">C106A Water Turret · software lead notes · Nov 19, 2026</div>
+  <h1>Position estimation, power, and PWM</h1>
+  <p class="lede">Answers to the three hardware questions. For our Raspberry Pi 5 (8 GB) and a RealSense D435 or D435i (the Lab 5 camera).</p>
+</header>
+
+<section>
+  <div class="eyebrow">Question 1</div>
+  <h2>Position estimation</h2>
+  <p class="verdict">Done in software and unit-tested. Next step is checking it against a tape measure with the real camera.</p>
+
+  <h3>Where the target is (perception node)</h3>
+  <ol>
+    <li><b>ArUco tag (primary):</b> find the tag's 4 corners and run <code>solvePnP</code> with the known printed tag size. This gives the full 3D position (x, y, z) from the color image alone.</li>
+    <li><b>Colored shirt (backup):</b> threshold in HSV and take the largest blob. Distance is the median RealSense depth over the blob's pixels, then the pixel is turned into a 3D point using the camera intrinsics.</li>
+    <li>The point is moved from the camera frame into the turret frame using the measured camera mount offset (<code>camera_xyz</code>, <code>camera_rpy_deg</code>, found with <code>calibrate_extrinsic</code>).</li>
+    <li>The planning node then computes azimuth <code>atan2(y, x)</code>, plus the elevation angle and launch speed from projectile motion.</li>
+  </ol>
+
+  <h3>Where the turret is pointing</h3>
+  <p>The base is a continuous servo, so it has no position sensor. We don't need one: the camera is mounted on the rotating part, so the target's offset in the image <em>is</em> the aiming error. Patrol turns the base until that error is under 2°, then fires. The elevation servo is a normal positional servo and goes where it is told.</p>
+  <p class="muted">Optional extra: an encoder or a home switch on the base would give an absolute heading (better RViz display, and a way to stop the water tube winding up). It is not required to hit targets.</p>
+
+  <h3>Accuracy to expect</h3>
+  <ul>
+    <li>RealSense D435 depth error is about 2% at 2 m (Intel's spec). Minimum range is about 0.3 m, so keep targets farther than that.</li>
+    <li>A 10 cm ArUco tag is reliably detected out to a few meters at 640×480. Print a bigger tag for longer shots and update <code>marker_size</code>.</li>
+    <li>Aiming error mostly comes from the pump, not the camera. That's why we fit the pump's speed curve from test shots (<code>fit_pump</code>).</li>
+  </ul>
+
+  <h3>Test it today with the Pi and camera</h3>
+<pre>ros2 launch turret_bringup robot.launch.py dry_run:=true   # camera + perception, no Arduino
+ros2 topic echo /turret/target                             # hold up a printed DICT_4X4_50 tag</pre>
+  <p>Put the tag at 0.5, 1, 2 and 3 m and compare <code>position.x</code> to a tape measure. It should be within a few centimeters.</p>
+</section>
+
+<section>
+  <div class="eyebrow">Question 2</div>
+  <h2>Battery needs</h2>
+  <p class="verdict warn">4 AA batteries can't run the Pi. Use two separate supplies: a USB-C power bank for the Pi and camera, and a separate pack for the servos and pump.</p>
+
+  <div class="table"><table>
+    <thead><tr><th>Part</th><th>Powered from</th><th>Typical</th><th>Peak</th></tr></thead>
+    <tbody>
+      <tr><td>Raspberry Pi 5 (running ROS + vision)</td><td>5 V USB-C</td><td class="num">~1.2 A · 6 W</td><td class="num">~1.6 A · 8 W</td></tr>
+      <tr><td>RealSense D435</td><td>Pi USB 3 port (blue)</td><td class="num">~0.5 A · 2.5 W</td><td class="num">~0.7 A · 3.5 W</td></tr>
+      <tr><td>Arduino Uno</td><td>Pi USB port</td><td class="num">~0.05 A</td><td class="num">~0.05 A</td></tr>
+      <tr class="total"><td>Logic rail total</td><td>one 5 V supply</td><td class="num">~1.8 A · 9 W</td><td class="num">~2.4 A · 12 W</td></tr>
+      <tr><td>Elevation servo (180°)</td><td>motor rail, 4.8–6 V</td><td class="num">0.2–0.5 A moving</td><td class="num">up to 2.5 A stalled</td></tr>
+      <tr><td>Base servo (360° continuous)</td><td>motor rail, 4.8–6 V</td><td class="num">0.2–0.5 A moving</td><td class="num">up to 2.5 A stalled</td></tr>
+      <tr><td>Water / air pump</td><td>motor rail, via MOSFET</td><td class="num">0.3–1 A</td><td class="num">check its label</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Servo and pump figures are typical ranges for hobby parts (micro servos sit at the low end, MG996R-size at the high end). Read the real numbers off our parts' datasheets.</p>
+
+  <div class="rails">
+    <div class="rail">
+      <h3>Rail A: Pi + camera + Arduino</h3>
+      <div class="v">5 V, 3 A minimum</div>
+      <p>A USB-C power bank that can output 5 V at 3 A (15 W). Many cheap banks top out at 2.4 A, which causes undervoltage resets. 10,000 mAh (37 Wh) gives roughly 3 hours at about 9 W. The camera and Arduino plug into the Pi's USB ports.</p>
+      <p class="muted">The Pi 5 officially wants 5 V at 5 A, which almost no power bank offers. On a 3 A source it limits USB to 600 mA total, too little for the RealSense. Our setup script has a flag that raises the limit to 1.6 A, which is safe because our total load is about 12 W.</p>
+    </div>
+    <div class="rail">
+      <h3>Rail B: servos + pump</h3>
+      <div class="v">4.8–6 V, 3 A+ bursts</div>
+      <p>4×AA is the right voltage for servos, but alkalines sag under high current. Use NiMH AAs (4.8 V) or a 6 V NiMH pack. Add a 470–1000 µF capacitor across the servo power and a flyback diode across the pump.</p>
+    </div>
+  </div>
+
+  <h3>Wiring rules</h3>
+  <ul>
+    <li><b>Never power servos or the pump from the Pi's or Arduino's 5 V pin.</b> Their current spikes reset the Pi. The Arduino only sends the signal wire.</li>
+    <li>Connect all grounds together (Rail A ground, Rail B ground, Arduino GND), or the servo signals won't work.</li>
+    <li>The base spins continuously, so both batteries must sit on the rotating layer 2. A power cable through the base would wind up. The water tube has the same problem, and the <code>sweep_period</code> setting reverses the scan direction to deal with it.</li>
+  </ul>
+  <p>Check for power problems while the camera streams: <code>vcgencmd get_throttled</code> should print <code>throttled=0x0</code>.</p>
+</section>
+
+<section>
+  <div class="eyebrow">Question 3</div>
+  <h2>Pi PWM or Arduino?</h2>
+  <p class="verdict">Keep the Arduino. The Pi could technically do it, but the Arduino is more reliable, safer, and already programmed.</p>
+
+  <div class="table"><table>
+    <thead><tr><th></th><th>Raspberry Pi GPIO</th><th>Arduino Uno (current plan)</th></tr></thead>
+    <tbody>
+      <tr><td>PWM outputs</td><td>2 hardware channels. We need 3 (base, elevation, pump), so one would be software PWM.</td><td>6 PWM pins. Servo library uses hardware timers.</td></tr>
+      <tr><td>Timing</td><td>Linux isn't real-time. Software PWM jitters, so servos twitch. pigpio, the usual servo library, doesn't work on the Pi 5.</td><td>Steady pulses, no jitter</td></tr>
+      <tr><td>Logic level</td><td>3.3 V, no protection. Motor noise can damage the Pi.</td><td>5 V. A cheap, replaceable buffer between motors and the Pi.</td></tr>
+      <tr><td>Safety</td><td>If ROS crashes, the pins hold their last state, so the pump keeps running.</td><td>500 ms watchdog: stops the base and pump if the Pi goes silent</td></tr>
+      <tr><td>Status</td><td><span class="pill warn">new code needed</span></td><td><span class="pill ok">firmware + serial bridge done</span></td></tr>
+    </tbody>
+  </table></div>
+  <p>The Pi sends <code>C &lt;base_us&gt; &lt;elev_us&gt; &lt;pump_duty&gt;</code> over USB serial at 20 Hz. The Arduino applies it. Pins: base servo D9, elevation servo D10, pump MOSFET gate D5.</p>
+  <p class="muted">If we ever want to drop the Arduino, a PCA9685 I²C servo board (about $5–10) is a better choice than Pi GPIO. For now it isn't needed.</p>
+</section>
+
+<section>
+  <div class="eyebrow">Setup</div>
+  <h2>Pi 5 operating system</h2>
+  <p class="verdict">Flash Ubuntu Server 24.04 LTS (64-bit). ROS 2 Humble runs inside Docker on top of it.</p>
+  <p>The class uses ROS 2 Humble, which needs Ubuntu 22.04, and 22.04 doesn't run on the Pi 5. So the Pi runs 24.04 and a Docker container provides 22.04 + Humble + the RealSense driver + our code. Topics still reach lab machines and laptops on the same network, so RViz can run there.</p>
+  <ol>
+    <li>In Raspberry Pi Imager pick <i>Other general-purpose OS → Ubuntu → Ubuntu Server 24.04 LTS (64-bit)</i>. In its settings set hostname <code>turret</code>, a username, Wi-Fi, and turn on SSH.</li>
+    <li>Plug the RealSense into a blue USB 3 port, SSH in, clone the repo, and run <code>bash scripts/pi5_setup.sh --usb-max-current</code>.</li>
+    <li>Log out and back in, then start the camera and perception without the Arduino:
+<pre>docker compose -f docker/compose.yaml run --rm turret \
+    ros2 launch turret_bringup robot.launch.py dry_run:=true</pre></li>
+  </ol>
+  <p class="muted">Why not Ubuntu 24.04 with ROS 2 Jazzy installed directly? It would work on the Pi, but then the Pi and the lab machines would run different ROS versions. Keeping Humble everywhere avoids that.</p>
+</section>
+
+<section>
+  <div class="eyebrow">What I need from the team</div>
+  <h2>Numbers to send me</h2>
+  <ul>
+    <li>The RealSense model (printed on the bottom) and a 5 V 3 A (or better) USB-C power bank</li>
+    <li>Servo models (or datasheet links) and the pump's rated voltage and current</li>
+    <li>Once built: pivot height, nozzle length, and where the camera sits relative to the base center</li>
+  </ul>
+  <p class="muted">Everything else is set in <code>turret_bringup/config/turret.yaml</code>. No code changes are needed when the hardware arrives.</p>
+</section>
+</div>

@@ -98,5 +98,10 @@ along the way (they refine the original design above):
 - Gotcha: node-specific sections in a params YAML beat global `-p`/launch-dict
   overrides. The launch files merge overrides via `turret_bringup/config.py`, and tests
   use node-scoped `-p node:param:=value`.
+- **Hardware in hand (2026-11-19): Raspberry Pi 5, 8 GB**, 256 GB SD card, plus the
+  RealSense. Ubuntu 22.04 doesn't support the Pi 5, so the Pi runs Ubuntu Server 24.04 and
+  Humble runs in Docker (`docker/Dockerfile.robot` + `docker/compose.yaml`, set up by
+  `scripts/pi5_setup.sh`). The Pi 5 wants a 5 V 5 A supply; on a 3 A supply it caps USB
+  at 600 mA unless `usb_max_current_enable=1`.
 - Still to validate on real hardware: everything marked `MEASURE` in
   `turret_bringup/config/turret.yaml`, plus the RViz config (not yet opened in a GUI).

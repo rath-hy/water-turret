@@ -91,6 +91,28 @@ docker run --rm -it -v "$PWD/ros2_ws/src":/ws/src turret-dev
 # inside: colcon build && source install/setup.bash && colcon test
 ```
 
+### On the Raspberry Pi 5
+
+The Pi 5 can't run Ubuntu 22.04, so the Pi runs **Ubuntu Server 24.04 LTS (64-bit)**
+and ROS 2 Humble runs inside Docker (`docker/Dockerfile.robot`, `docker/compose.yaml`).
+The container gets host networking and USB access for the RealSense and the Arduino.
+
+1. Flash the SD card with Raspberry Pi Imager: *Other general-purpose OS → Ubuntu →
+   Ubuntu Server 24.04 LTS (64-bit)*. In the settings, set the hostname (`turret`),
+   username, Wi-Fi, and enable SSH.
+2. Plug the RealSense into a **blue USB 3** port. Then:
+
+```bash
+git clone <repo> ~/water-turret && cd ~/water-turret
+bash scripts/pi5_setup.sh                   # add --usb-max-current on a 3 A supply
+# log out and back in, then:
+docker compose -f docker/compose.yaml run --rm turret \
+    ros2 launch turret_bringup robot.launch.py dry_run:=true
+```
+
+After a `git pull`, run `docker compose -f docker/compose.yaml build` again (about 1 minute).
+`turret.yaml` is mounted into the container, so config edits on the Pi don't need a rebuild.
+
 The tests come in three layers:
 - pure-logic unit tests
 - ROS-level tests: real nodes, topics, and services, in-process (`test_*_node.py`)

@@ -1,0 +1,30 @@
+# Runs the turret on the Raspberry Pi 5 (Ubuntu 24.04 host, ROS 2 Humble inside).
+#
+#   docker compose -f docker/compose.yaml build          # after every git pull
+#   docker compose -f docker/compose.yaml up             # full robot, DISARMED
+#   docker compose -f docker/compose.yaml run --rm turret bash   # a shell inside
+#
+# Pass launch arguments by overriding the command, e.g.:
+#   docker compose -f docker/compose.yaml run --rm turret \
+#       ros2 launch turret_bringup robot.launch.py dry_run:=true
+services:
+  turret:
+    build:
+      context: ../ros2_ws
+      dockerfile: ../docker/Dockerfile.robot
+    image: turret-robot
+    # Host networking so laptops on the same Wi-Fi (same ROS_DOMAIN_ID) see the
+    # topics, e.g. to run RViz on a lab machine.
+    network_mode: host
+    ipc: host
+    # USB access for the RealSense and the Arduino (/dev/ttyACM0). They can be
+    # unplugged and replugged while running, so pass all of /dev, not single devices.
+    privileged: true
+    volumes:
+      - /dev:/dev
+      - /run/udev:/run/udev:ro
+      # Edit turret.yaml on the Pi without rebuilding.
+      - ../ros2_ws/src/turret_bringup/config:/ws/src/turret_bringup/config
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+    stop_signal: SIGINT
