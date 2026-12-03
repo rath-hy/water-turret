@@ -17,13 +17,13 @@ can run and test the whole loop with no physical turret.
 |---|---|
 | `turret_interfaces` | Messages `TargetLocation`, `AimCommand`, `TurretCommand`; service `Fire` (ament_cmake) |
 | `turret_common` | Topic/frame names (`topics.py`, `frames.py`), `Params` helper, `run_node`, test harness |
-| `turret_perception` | `detectors.py` (ArUco + HSV), `transforms.py` (camera→turret), `perception_node`, `image_source_node` (webcam/images) |
+| `turret_perception` | `detectors.py` (ArUco + HSV), `transforms.py` (camera→turret), `perception_node`, `image_source_node` (webcam/images), `web_view_node` (browser view, port 8080), `make_tag` |
 | `turret_planning` | `ballistics.py` (projectile solver, drag), `planner.py` (target→joint angles), `planning_node` |
 | `turret_patrol` | `state_machine.py` (scan→track→fire→cooldown), `patrol_node` |
 | `turret_hardware` | `actuators.py` (angle/speed→PWM), `protocol.py` (serial format), `hardware_node` |
 | `turret_sim` | `world.py` (simulated turret/targets/water), `sim_node` |
 | `turret_calibration` | `calibrate_camera`, `calibrate_extrinsic`, `fit_pump` + `fitting.py` |
-| `turret_bringup` | `config/turret.yaml`, `sim.launch.py`, `robot.launch.py`, URDF generator, RViz config |
+| `turret_bringup` | `config/turret.yaml`, `sim.launch.py`, `robot.launch.py`, `camera_test.launch.py`, URDF generator, RViz config |
 
 Firmware: `firmware/turret_arduino/turret_arduino.ino`.
 
@@ -93,25 +93,28 @@ docker run --rm -it -v "$PWD/ros2_ws/src":/ws/src turret-dev
 
 ### On the Raspberry Pi 5
 
-The Pi 5 can't run Ubuntu 22.04, so the Pi runs **Ubuntu Server 24.04 LTS (64-bit)**
-and ROS 2 Humble runs inside Docker (`docker/Dockerfile.robot`, `docker/compose.yaml`).
-The container gets host networking and USB access for the RealSense and the Arduino.
+The Pi 5 can't run Ubuntu 22.04, so the Pi runs **Raspberry Pi OS Lite (64-bit)** and
+ROS 2 Humble runs inside Docker (`docker/Dockerfile.robot`, `docker/compose.yaml`).
+The container shares the Pi's network and USB (RealSense + Arduino).
 
-1. Flash the SD card with Raspberry Pi Imager: *Other general-purpose OS → Ubuntu →
-   Ubuntu Server 24.04 LTS (64-bit)*. In the settings, set the hostname (`turret`),
-   username, Wi-Fi, and enable SSH.
-2. Plug the RealSense into a **blue USB 3** port. Then:
+1. Flash the SD card with Raspberry Pi Imager: device *Raspberry Pi 5*, OS *Raspberry Pi
+   OS (other) → Raspberry Pi OS Lite (64-bit)*. In the customisation step set hostname
+   `turret`, username `pi`, your Wi-Fi (not eduroam: use a phone hotspot), and enable SSH.
+2. From the Mac: `bash scripts/push_to_pi.sh` (copies the repo, no GitHub login needed).
+3. On the Pi (`ssh pi@turret.local`):
 
 ```bash
-git clone <repo> ~/water-turret && cd ~/water-turret
-bash scripts/pi5_setup.sh                   # add --usb-max-current on a 3 A supply
-# log out and back in, then:
+cd ~/water-turret && bash scripts/pi5_setup.sh --usb-max-current && sudo reboot
+# after reboot, RealSense in a blue USB 3 port:
 docker compose -f docker/compose.yaml run --rm turret \
-    ros2 launch turret_bringup robot.launch.py dry_run:=true
+    ros2 launch turret_bringup camera_test.launch.py
 ```
 
-After a `git pull`, run `docker compose -f docker/compose.yaml build` again (about 1 minute).
-`turret.yaml` is mounted into the container, so config edits on the Pi don't need a rebuild.
+4. Open `http://turret.local:8080` on the Mac to see the camera and the measured target
+   position. `http://turret.local:8080/tag` shows a tag on a phone.
+
+After changing code on the Mac: `bash scripts/push_to_pi.sh`, then on the Pi
+`docker compose -f docker/compose.yaml build` (about 1 minute).
 
 The tests come in three layers:
 - pure-logic unit tests

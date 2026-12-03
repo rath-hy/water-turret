@@ -5,6 +5,8 @@
     ros2 launch turret_bringup robot.launch.py camera:=webcam webcam_source:=0
     ros2 launch turret_bringup robot.launch.py dry_run:=true   # no Arduino, just log
 
+Watch it in a browser at http://<pi-hostname>.local:8080 (web:=false to turn off).
+
 camera:=realsense needs the realsense2_camera package (ros-humble-realsense2-camera).
 """
 
@@ -12,31 +14,15 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.conditions import IfCondition
-from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 from turret_common import frames
 from turret_bringup import config as config_io
+from turret_bringup.camera import camera_actions
 from turret_bringup.description import urdf_from_config
-
-
-def camera_actions(camera, webcam_source):
-    if camera == 'realsense':
-        rs_launch = os.path.join(get_package_share_directory('realsense2_camera'),
-                                 'launch', 'rs_launch.py')
-        return [IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(rs_launch),
-            launch_arguments={'align_depth.enable': 'true',
-                              'pointcloud.enable': 'false'}.items())]
-    if camera == 'webcam':
-        return [Node(package='turret_perception', executable='image_source_node',
-                     name='image_source', parameters=[{'source': webcam_source}])]
-    if camera == 'none':
-        return []
-    raise RuntimeError(f"camera must be realsense, webcam, or none (got '{camera}')")
 
 
 def launch_setup(context):
@@ -66,6 +52,8 @@ def launch_setup(context):
              parameters=[config], output='screen'),
         Node(package='turret_hardware', executable='hardware_node', name='hardware',
              parameters=[config], output='screen'),
+        Node(package='turret_perception', executable='web_view_node', name='web_view',
+             output='screen', condition=IfCondition(LaunchConfiguration('web'))),
         Node(package='rviz2', executable='rviz2',
              arguments=['-d', os.path.join(share, 'rviz', 'turret.rviz')],
              condition=IfCondition(LaunchConfiguration('rviz'))),
@@ -86,5 +74,7 @@ def generate_launch_description():
                               description='true = no Arduino, only log commands'),
         DeclareLaunchArgument('armed', default_value='false'),
         DeclareLaunchArgument('rviz', default_value='false'),
+        DeclareLaunchArgument('web', default_value='true',
+                              description='browser view at http://<pi>.local:8080'),
         OpaqueFunction(function=launch_setup),
     ])

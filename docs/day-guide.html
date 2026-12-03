@@ -1,0 +1,552 @@
+<title>Turret Pi Day Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Archivo:wght@600;800&display=swap">
+<style>
+/* Layout: a single checklist column. Each step = checkbox heading, where-to-type tag, command blocks with copy buttons, "you should see", "if not". */
+:root {
+  --bg: #f5f7f8; --surface: #ffffff; --fg: #17222a; --muted: #57666f;
+  --line: #d6dee2; --accent: #0b6e99; --accent-soft: #e2f0f6;
+  --mac: #6b4fa0; --mac-soft: #efe9f8; --pi: #b3204d; --pi-soft: #fbe7ed;
+  --warn: #9a5b00; --warn-soft: #fbf0dc; --ok: #1f7a4a; --ok-soft: #e1f3e8;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1619; --surface: #162127; --fg: #e3eaee; --muted: #93a3ac;
+  --line: #2a3a42; --accent: #4fb3dd; --accent-soft: #15303c;
+  --mac: #b9a0e8; --mac-soft: #2a2140; --pi: #f07a9c; --pi-soft: #3a1622;
+  --warn: #f0b45a; --warn-soft: #33270f; --ok: #5fcf8f; --ok-soft: #12301f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1619; --surface: #162127; --fg: #e3eaee; --muted: #93a3ac;
+  --line: #2a3a42; --accent: #4fb3dd; --accent-soft: #15303c;
+  --mac: #b9a0e8; --mac-soft: #2a2140; --pi: #f07a9c; --pi-soft: #3a1622;
+  --warn: #f0b45a; --warn-soft: #33270f; --ok: #5fcf8f; --ok-soft: #12301f; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 780px; margin: 0 auto; padding-block: 40px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 44px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 800 clamp(28px, 5vw, 42px)/1.1 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 26px/1.2 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 17px/1.35 var(--body); margin: 0; }
+p, ul, ol { margin: 0; max-width: 68ch; }
+ul, ol { padding-left: 1.25em; display: grid; gap: 6px; }
+section { display: grid; gap: 18px; border-top: 1px solid var(--line); padding-top: 30px; }
+.lede { color: var(--muted); }
+.muted { color: var(--muted); font-size: 14px; }
+code { font: 14px var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+
+/* plan */
+.plan { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.plan div { display: grid; grid-template-columns: 74px 1fr; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.plan div:last-child { border-bottom: 0; }
+.plan b.t { font: 600 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* steps */
+.step { display: grid; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
+.step-head { display: flex; gap: 12px; align-items: flex-start; }
+.step-head input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ok); flex: none; }
+.step-head label { cursor: pointer; }
+.step.done { opacity: .6; }
+.step.done h3 { text-decoration: line-through; }
+.where { font: 600 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; border-radius: 99px; justify-self: start; }
+.where.mac { background: var(--mac-soft); color: var(--mac); }
+.where.pi { background: var(--pi-soft); color: var(--pi); }
+.where.hands { background: var(--accent-soft); color: var(--accent); }
+.btn { font: 600 14px var(--mono); color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cmd { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); min-width: 0; }
+.cmd pre { flex: 1; margin: 0; padding: 10px 12px; font: 13.5px/1.5 var(--mono); overflow-x: auto; min-width: 0; }
+.cmd button { flex: none; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); font: 600 12px var(--mono); padding: 0 12px; cursor: pointer; border-radius: 0 6px 6px 0; }
+.cmd button:hover { background: var(--accent-soft); }
+.cmd button:focus-visible, .step-head input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.see { background: var(--ok-soft); border-radius: 6px; padding: 10px 12px; max-width: none; }
+.see b { color: var(--ok); }
+.warn { background: var(--warn-soft); border-radius: 6px; padding: 10px 12px; max-width: none; }
+.warn b { color: var(--warn); }
+details { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+details summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+details[open] summary { margin-bottom: 8px; }
+details ul { font-size: 15px; }
+.prompt { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.prompt div { border-radius: 6px; padding: 10px 12px; font: 13px var(--mono); min-width: 0; }
+.prompt .m { background: var(--mac-soft); color: var(--mac); }
+.prompt .p { background: var(--pi-soft); color: var(--pi); }
+
+/* tables */
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 12px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td input { width: 90px; font: 14px var(--mono); padding: 3px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); }
+
+/* architecture */
+.nodes { display: grid; gap: 10px; }
+.node { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.node b { font: 600 14px var(--mono); color: var(--accent); overflow-wrap: anywhere; }
+.node p { font-size: 15px; }
+@media (max-width: 520px) { .node, .plan div { grid-template-columns: 1fr; gap: 4px; } }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; margin: 0; }
+
+/* quiz */
+.qa { display: grid; gap: 8px; }
+.qa details { background: var(--surface); }
+.qa summary { color: var(--fg); }
+.qa p { font-size: 15px; }
+@media (prefers-reduced-motion: no-preference) { .step { transition: opacity .2s; } }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">C106A Water Turret · today · Raspberry Pi 5 + RealSense</div>
+  <h1>Turret Pi Day Guide</h1>
+  <p class="lede">Every step in order. Tick each box when you're done; the page remembers your ticks in this browser. If something doesn't match "You should see", stop and paste the exact error to Claude. Don't improvise.</p>
+</header>
+
+<section>
+  <div class="eyebrow">Today</div>
+  <h2>The plan</h2>
+  <div class="plan">
+    <div><b class="t">20 min</b><span><b>Flash the SD card</b> on your Mac with the operating system.</span></div>
+    <div><b class="t">15 min</b><span><b>First boot</b>, then log into the Pi from your Mac over Wi-Fi.</span></div>
+    <div><b class="t">30 min</b><span><b>Copy the code and run setup.</b> The build takes 10–20 minutes. Read the architecture section while it runs.</span></div>
+    <div><b class="t">20 min</b><span><b>Camera test:</b> see the RealSense live in your browser.</span></div>
+    <div><b class="t">30 min</b><span><b>Distance test:</b> tag + tape measure, fill in the table. This is real data for your teammates.</span></div>
+    <div><b class="t">15 min</b><span><b>Know it cold:</b> go through the quiz at the bottom until you can answer without peeking.</span></div>
+  </div>
+
+  <h3>Bring</h3>
+  <ul>
+    <li>Raspberry Pi 5 and the 256 GB microSD card</li>
+    <li>A microSD reader for your Mac (only if your Mac has no SD slot)</li>
+    <li>A USB-C power source for the Pi: the official Pi 5 supply, or a USB-C charger or power bank rated 5 V 3 A (15 W) or more. A MacBook charger works.</li>
+    <li>The RealSense and <b>the cable that came with it</b>. A random phone cable is often USB 2 only, and the camera will misbehave.</li>
+    <li>Your phone, for its Wi-Fi hotspot</li>
+    <li>A tape measure and a ruler</li>
+  </ul>
+
+  <h3>Two windows, two computers</h3>
+  <p>All day you type commands in Terminal. Some go to <b>your Mac</b>, some go to <b>the Pi</b> (through an SSH connection). Each step has a tag saying which. Check the start of the line (the prompt) before every command:</p>
+  <div class="prompt">
+    <div class="m">yourname@MacBook ~ %<br><br>= you're on the MAC</div>
+    <div class="p">pi@turret:~ $<br><br>= you're on the PI</div>
+  </div>
+  <p class="muted">To open Terminal on the Mac: press Cmd+Space, type Terminal, press Enter. To paste: Cmd+V. Every command box on this page has a Copy button.</p>
+</section>
+
+<section id="network">
+  <div class="eyebrow">Part 0</div>
+  <h2>Wi-Fi: use your phone's hotspot</h2>
+  <p>The Pi can't join eduroam (it needs a username login the Pi setup doesn't support). Your phone's hotspot is the reliable choice. The Mac and the Pi must be on the <b>same</b> network, or they can't see each other.</p>
+
+  <div class="step" data-step="hotspot">
+    <div class="step-head"><input type="checkbox" id="s-hotspot"><label for="s-hotspot"><h3>Turn on the hotspot and connect the Mac to it</h3></label></div>
+    <span class="where hands">Phone + Mac</span>
+    <ol>
+      <li>iPhone: Settings → Personal Hotspot → turn on <b>Allow Others to Join</b> and <b>Maximize Compatibility</b>. (Android: Settings → Network → Hotspot.)</li>
+      <li>Write down the hotspot <b>name</b> and <b>password</b> exactly, including capital letters and apostrophes. An iPhone's name is usually like <code>Rath's iPhone</code> (Settings → General → About → Name).</li>
+      <li>On the Mac, click the Wi-Fi icon in the menu bar and join that hotspot.</li>
+    </ol>
+    <p class="warn"><b>Tip:</b> keep the Personal Hotspot screen open on the phone. iPhones turn the hotspot off when nobody's connected for a while.</p>
+  </div>
+</section>
+
+<section id="flash">
+  <div class="eyebrow">Part 1</div>
+  <h2>Flash the SD card</h2>
+  <p>"Flashing" means writing the operating system onto the SD card. We use <b>Raspberry Pi OS Lite (64-bit)</b>: the Pi's own system, with no desktop, because we control it from the Mac. ROS 2 runs inside Docker on top of it.</p>
+
+  <div class="step" data-step="imager">
+    <div class="step-head"><input type="checkbox" id="s-imager"><label for="s-imager"><h3>Install Raspberry Pi Imager</h3></label></div>
+    <span class="where mac">On the Mac</span>
+    <p>Download it from <a href="https://www.raspberrypi.com/software/" target="_blank" rel="noopener">raspberrypi.com/software</a> and install it like any Mac app. Then put the SD card in the Mac.</p>
+  </div>
+
+  <div class="step" data-step="write">
+    <div class="step-head"><input type="checkbox" id="s-write"><label for="s-write"><h3>Choose device, OS, and card</h3></label></div>
+    <span class="where mac">On the Mac · Imager</span>
+    <ol>
+      <li><b>Device:</b> Raspberry Pi 5</li>
+      <li><b>Operating system:</b> Raspberry Pi OS (other) → <b>Raspberry Pi OS Lite (64-bit)</b></li>
+      <li><b>Storage:</b> your SD card. It should show about 256 GB (often listed as ~238 GB). <b>If you see your Mac's own disk, don't pick it.</b></li>
+    </ol>
+  </div>
+
+  <div class="step" data-step="custom">
+    <div class="step-head"><input type="checkbox" id="s-custom"><label for="s-custom"><h3>Fill in the settings (this is the important part)</h3></label></div>
+    <span class="where mac">On the Mac · Imager</span>
+    <p>Imager asks whether to customise the OS. Say yes (button may read <i>Edit settings</i>, or the settings are separate pages). Wording varies by Imager version; the fields are the same. Type exactly:</p>
+    <div class="table"><table>
+      <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Hostname</td><td><code>turret</code></td></tr>
+        <tr><td>Username</td><td><code>pi</code></td></tr>
+        <tr><td>Password</td><td>pick one and write it down. You'll type it many times.</td></tr>
+        <tr><td>Wi-Fi name (SSID)</td><td>your hotspot name, exactly</td></tr>
+        <tr><td>Wi-Fi password</td><td>your hotspot password</td></tr>
+        <tr><td>Wi-Fi country</td><td><code>US</code></td></tr>
+        <tr><td>Time zone / keyboard</td><td><code>America/Los_Angeles</code> / <code>us</code></td></tr>
+        <tr><td>SSH (Services / Remote access tab)</td><td><b>Enable</b>, with password authentication</td></tr>
+        <tr><td>Raspberry Pi Connect (if offered)</td><td>leave off</td></tr>
+      </tbody>
+    </table></div>
+    <p class="warn"><b>Writing erases everything on the card.</b> Before you click Write, open the card in Finder (left sidebar, under Locations) and look. Empty, or only old Raspberry Pi files (<code>bootfs</code>, <code>config.txt</code>, <code>kernel8.img</code>)? Fine to erase, but ask the owner first if it's a teammate's card. Photos or documents? Copy them off before going on.</p>
+    <p>Save, then click <b>Write</b>. It warns that the card will be erased and may ask for your Mac password. Writing + verifying takes about 5–10 minutes. When it says it's done, eject the card and take it out.</p>
+    <details><summary>If something goes wrong</summary><ul>
+      <li><b>"Write failed" or verification error:</b> take the card out, put it back, and write again. If it fails twice, try another card reader.</li>
+      <li><b>You forgot a setting:</b> just flash again with the right settings. It's always safe to redo.</li>
+    </ul></details>
+  </div>
+</section>
+
+<section id="boot">
+  <div class="eyebrow">Part 2</div>
+  <h2>First boot and logging in</h2>
+
+  <div class="step" data-step="boot">
+    <div class="step-head"><input type="checkbox" id="s-boot"><label for="s-boot"><h3>Put the card in and power on</h3></label></div>
+    <span class="where hands">Hands on the Pi</span>
+    <ol>
+      <li>The microSD slot is on the <b>underside</b> of the Pi, on the short edge opposite the USB ports. Slide the card in with the label facing away from the board. It only fits one way; don't force it.</li>
+      <li><b>Don't plug in the camera yet.</b></li>
+      <li>Plug in USB-C power. There's no power switch; it turns on when power is connected.</li>
+      <li><b>Wait 3 minutes.</b> The first boot sets things up and restarts once by itself.</li>
+    </ol>
+    <p class="see"><b>You should see:</b> the small LED next to the SD slot turns green and flickers (that's the card being read). On the phone's hotspot screen, a new connection appears.</p>
+  </div>
+
+  <div class="step" data-step="ping">
+    <div class="step-head"><input type="checkbox" id="s-ping"><label for="s-ping"><h3>Check the Mac can see the Pi</h3></label></div>
+    <span class="where mac">On the Mac · Terminal</span>
+    <div class="cmd"><pre>ping -c 3 turret.local</pre><button type="button">Copy</button></div>
+    <p class="see"><b>You should see:</b> three lines like <code>64 bytes from 172.20.10.4: icmp_seq=0 ...</code>. The number (the Pi's address) will differ.</p>
+    <details><summary>If it says "cannot resolve turret.local" or times out</summary><ul>
+      <li>Wait 2 more minutes and try again. The first boot is slow.</li>
+      <li>Is the Mac on the hotspot (not eduroam)? Check the Wi-Fi menu.</li>
+      <li>Does the phone show 2 connected devices? If only 1, the Pi didn't join: the Wi-Fi name or password in Imager was probably mistyped. Flash again and copy the name exactly.</li>
+      <li>On an iPhone, make sure <b>Maximize Compatibility</b> is on.</li>
+    </ul></details>
+  </div>
+
+  <div class="step" data-step="ssh">
+    <div class="step-head"><input type="checkbox" id="s-ssh"><label for="s-ssh"><h3>Log into the Pi with SSH</h3></label></div>
+    <span class="where mac">On the Mac · Terminal</span>
+    <p>SSH gives you a Terminal that runs commands <b>on the Pi</b>.</p>
+    <div class="cmd"><pre>ssh pi@turret.local</pre><button type="button">Copy</button></div>
+    <ol>
+      <li>The first time it asks <i>Are you sure you want to continue connecting?</i> Type <code>yes</code> and press Enter.</li>
+      <li>Type the Pi password from Imager. <b>Nothing appears while you type</b> (no dots, nothing). That's normal. Press Enter.</li>
+    </ol>
+    <p class="see"><b>You should see:</b> the prompt changes to <code>pi@turret:~ $</code>. You're on the Pi now. Leave this window open: it's your <b>Pi window</b>.</p>
+    <details><summary>If it says "Permission denied"</summary><ul>
+      <li>Wrong password, or the username isn't <code>pi</code>. Try again carefully. Caps Lock off.</li>
+      <li>If it says "Connection refused", SSH wasn't enabled in Imager. Flash again with SSH on.</li>
+      <li>If it says "REMOTE HOST IDENTIFICATION HAS CHANGED" (happens after re-flashing), run <code>ssh-keygen -R turret.local</code> on the Mac and try again.</li>
+    </ul></details>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="eyebrow">Part 3</div>
+  <h2>Copy the code and set up the Pi</h2>
+
+  <div class="step" data-step="push">
+    <div class="step-head"><input type="checkbox" id="s-push"><label for="s-push"><h3>Copy the project from the Mac to the Pi</h3></label></div>
+    <span class="where mac">On the Mac · a NEW Terminal window (Cmd+N)</span>
+    <p>Open a second Terminal window. Its prompt should be your Mac's. This copies the code over SSH, so the Pi doesn't need a GitHub login.</p>
+    <div class="cmd"><pre>cd ~/Desktop/water-turret && bash scripts/push_to_pi.sh</pre><button type="button">Copy</button></div>
+    <p class="see"><b>You should see:</b> it asks for the Pi password once, then prints <code>Done.</code></p>
+  </div>
+
+  <div class="step" data-step="setup">
+    <div class="step-head"><input type="checkbox" id="s-setup"><label for="s-setup"><h3>Run the setup script (the long one)</h3></label></div>
+    <span class="where pi">On the Pi · the SSH window</span>
+    <div class="cmd"><pre>cd ~/water-turret && bash scripts/pi5_setup.sh --usb-max-current</pre><button type="button">Copy</button></div>
+    <p>It asks for the Pi password (for <code>sudo</code>, meaning "run as admin"). It does 4 steps: installs Docker, gives your user USB access, raises the USB power limit for the camera, and builds the turret image. Step 4 takes <b>10–20 minutes</b> and prints a lot of text. That's normal.</p>
+    <p><b>While it builds, read the <a href="#architecture">architecture section</a>.</b></p>
+    <p class="see"><b>You should see at the end:</b> a box saying <code>SETUP DONE</code>.</p>
+    <details><summary>If it stops with an error</summary><ul>
+      <li>Errors about downloading (<code>Could not resolve</code>, <code>timeout</code>): the hotspot dropped. Check the phone and run the same command again. It's safe to rerun and picks up where it left off.</li>
+      <li>Anything else: copy the last ~20 lines and paste them to Claude.</li>
+    </ul></details>
+  </div>
+
+  <div class="step" data-step="reboot">
+    <div class="step-head"><input type="checkbox" id="s-reboot"><label for="s-reboot"><h3>Reboot and log back in</h3></label></div>
+    <span class="where pi">On the Pi</span>
+    <div class="cmd"><pre>sudo reboot</pre><button type="button">Copy</button></div>
+    <p>The SSH window says <i>Connection closed</i>. That's expected. Wait 1 minute, then in that same window (it's back on the Mac now):</p>
+    <div class="cmd"><pre>ssh pi@turret.local</pre><button type="button">Copy</button></div>
+    <p>Then check that the power is good and that you're in the docker group:</p>
+    <div class="cmd"><pre>vcgencmd get_throttled; groups</pre><button type="button">Copy</button></div>
+    <p class="see"><b>You should see:</b> <code>throttled=0x0</code>, and a list of groups that includes <code>docker</code> and <code>dialout</code>.</p>
+    <details><summary>If throttled isn't 0x0</summary><ul>
+      <li>The power supply is too weak (anything other than <code>0x0</code> means the voltage dropped at some point). Use a stronger USB-C charger (the official Pi 5 supply, a MacBook charger, or a 20 W+ phone charger) and reboot.</li>
+    </ul></details>
+  </div>
+</section>
+
+<section id="camera">
+  <div class="eyebrow">Part 4</div>
+  <h2>Camera test</h2>
+
+  <div class="step" data-step="plug">
+    <div class="step-head"><input type="checkbox" id="s-plug"><label for="s-plug"><h3>Plug in the RealSense and check it's on USB 3</h3></label></div>
+    <span class="where pi">On the Pi</span>
+    <p>Plug the RealSense into one of the two <b>blue</b> USB ports (blue = USB 3, needed for depth). Then:</p>
+    <div class="cmd"><pre>lsusb | grep -i intel; lsusb -t | grep -i video</pre><button type="button">Copy</button></div>
+    <p class="see"><b>You should see:</b> a line with <code>Intel Corp. RealSense ...</code>, and lines ending in <code>5000M</code> (5000M means USB 3 speed).</p>
+    <details><summary>If you see 480M instead of 5000M</summary><ul>
+      <li>The camera is running at USB 2 speed. Unplug the USB-C end at the camera, <b>flip it over</b>, and plug it back in. This is a known RealSense quirk.</li>
+      <li>Check it's a blue port, and that you're using the camera's original cable.</li>
+    </ul></details>
+  </div>
+
+  <div class="step" data-step="launch">
+    <div class="step-head"><input type="checkbox" id="s-launch"><label for="s-launch"><h3>Start the camera test</h3></label></div>
+    <span class="where pi">On the Pi</span>
+    <div class="cmd"><pre>cd ~/water-turret && docker compose -f docker/compose.yaml run --rm turret ros2 launch turret_bringup camera_test.launch.py</pre><button type="button">Copy</button></div>
+    <p>This starts three programs inside Docker: the RealSense driver, our perception node, and a small web server. It prints a lot. A few yellow warnings are fine.</p>
+    <p class="see"><b>You should see, within ~15 seconds:</b> <code>RealSense Node Is Up!</code> and <code>web view on port 8080</code>. It keeps running; that's correct. <b>Ctrl+C</b> stops it.</p>
+    <details><summary>If it says "No RealSense devices were found"</summary><ul>
+      <li>Ctrl+C, unplug the camera, plug it back in, wait 5 seconds, run the command again.</li>
+      <li>Go back and check the USB 3 step.</li>
+      <li>Still failing: paste the red lines to Claude.</li>
+    </ul></details>
+  </div>
+
+  <div class="step" data-step="browser">
+    <div class="step-head"><input type="checkbox" id="s-browser"><label for="s-browser"><h3>Watch it in your browser</h3></label></div>
+    <span class="where mac">On the Mac · browser</span>
+    <p><b>On a phone hotspot</b> the Mac usually can't reach the Pi by name or IPv4, so open an SSH tunnel first. In a new Mac Terminal window (leave it open the whole time):</p>
+    <div class="cmd"><pre>ssh -L 8080:localhost:8080 pi@fe80::8aa2:9eff:fe28:5639%en0</pre><button type="button">Copy</button></div>
+    <p>Then open this in the browser:</p>
+    <div class="cmd"><pre>http://localhost:8080</pre><button type="button">Copy</button></div>
+    <p class="see"><b>You should see:</b> the live camera picture, and a panel saying <i>no target in view</i>. Wave your hand in front of the camera to confirm it's live.</p>
+    <p class="muted">Use http, not https. If the page doesn't load, check that the tunnel window is still connected and the Pi window still shows the program running. On a normal Wi-Fi network, <code>http://turret.local:8080</code> also works.</p>
+  </div>
+</section>
+
+<section id="distance">
+  <div class="eyebrow">Part 5</div>
+  <h2>Distance test with a tag</h2>
+  <p>This is the real result for your teammates: how accurately does the camera measure where a target is?</p>
+
+  <div class="step" data-step="tag">
+    <div class="step-head"><input type="checkbox" id="s-tag"><label for="s-tag"><h3>Get a tag and measure it</h3></label></div>
+    <span class="where hands">Tag + ruler</span>
+    <ol>
+      <li><b>Print one tag</b> from the repo's <code>aruco_svg_files</code> folder, e.g. <code>5x5_AR13_150mm.svg</code> (id 13). Open it in Chrome, print with scale <b>100% / Actual size</b> (turn off "Fit to page").</li>
+      <li>Tape it <b>flat</b> to cardboard. Keep the white paper around it: the detector needs a white margin outside the black edge.</li>
+      <li>With a ruler, measure the edge of the <b>black square</b>. It should be <b>150 mm</b>. Write it in meters: 15.0 cm → <code>0.150</code>.</li>
+    </ol>
+    <p class="warn"><b>Why it matters:</b> the code works out distance from how big the tag looks. If you tell it the tag is 15 cm but it's really 14.5 cm, every distance comes out about 3% too far.</p>
+  </div>
+
+  <div class="step" data-step="restart">
+    <div class="step-head"><input type="checkbox" id="s-restart"><label for="s-restart"><h3>Update the Pi, then start with your tag</h3></label></div>
+    <span class="where mac">On the Mac</span> <span class="where pi">then on the Pi</span>
+    <p>The Pi needs the latest code once (it knows about the 5×5 class tags). On the Mac, in a window <b>not</b> connected to the Pi:</p>
+    <div class="cmd"><pre>cd ~/Desktop/water-turret && bash scripts/push_to_pi.sh 'pi@fe80::8aa2:9eff:fe28:5639%en0'</pre><button type="button">Copy</button></div>
+    <p>On the Pi (Ctrl+C any running test first), rebuild, about a minute:</p>
+    <div class="cmd"><pre>cd ~/water-turret && docker compose -f docker/compose.yaml build</pre><button type="button">Copy</button></div>
+    <p>Start the test. Change <code>13</code> to your tag's id, and <code>0.150</code> to your measurement:</p>
+    <div class="cmd"><pre>docker compose -f docker/compose.yaml run --rm turret ros2 launch turret_bringup camera_test.launch.py target_id:=13 marker_size:=0.150</pre><button type="button">Copy</button></div>
+    <p class="see"><b>You should see in the browser</b> (<code>http://localhost:8080</code> via the tunnel): a green outline on the tag, the panel shows the tag id, and a big distance number.</p>
+    <p class="muted"><code>target_id</code> makes it ignore any other tags in the lab.</p>
+  </div>
+
+  <div class="step" data-step="measure">
+    <div class="step-head"><input type="checkbox" id="s-measure"><label for="s-measure"><h3>Measure at five distances</h3></label></div>
+    <span class="where hands">Tape measure + browser</span>
+    <p>Hold the tag facing the camera, straight in front of it. Measure from the <b>front glass of the camera</b> to the tag. Read <b>x (forward)</b> in the browser panel and type it into the table.</p>
+    <div class="table"><table id="dist-table">
+      <thead><tr><th>Tape (m)</th><th>Camera x (m)</th><th>Error</th></tr></thead>
+      <tbody>
+        <tr><td>0.50</td><td><input id="d-050" inputmode="decimal" aria-label="camera x at 0.50 m"></td><td data-err="0.50"></td></tr>
+        <tr><td>1.00</td><td><input id="d-100" inputmode="decimal" aria-label="camera x at 1.00 m"></td><td data-err="1.00"></td></tr>
+        <tr><td>1.50</td><td><input id="d-150" inputmode="decimal" aria-label="camera x at 1.50 m"></td><td data-err="1.50"></td></tr>
+        <tr><td>2.00</td><td><input id="d-200" inputmode="decimal" aria-label="camera x at 2.00 m"></td><td data-err="2.00"></td></tr>
+        <tr><td>3.00</td><td><input id="d-300" inputmode="decimal" aria-label="camera x at 3.00 m"></td><td data-err="3.00"></td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted">Each number saves in this browser as you type it.</p>
+    <p><b>Good result:</b> within about 3 cm up to 2 m.</p>
+    <p><b>Then three more checks</b> (these test left/right, up/down, and range):</p>
+    <div class="table"><table id="extra-table">
+      <thead><tr><th>Do this</th><th>Read</th><th>Expect</th><th>You got</th></tr></thead>
+      <tbody>
+        <tr><td>Tag at 1.0 m, move it 30 cm to <b>your left as seen from behind the camera</b></td><td>y</td><td>≈ +0.30</td><td><input id="e-y" inputmode="decimal" aria-label="y reading"></td></tr>
+        <tr><td>Tag at 1.0 m, raise it 20 cm</td><td>z</td><td>≈ +0.20</td><td><input id="e-z" inputmode="decimal" aria-label="z reading"></td></tr>
+        <tr><td>Walk back until the outline disappears</td><td>tape (m)</td><td>3–5 m</td><td><input id="e-max" inputmode="decimal" aria-label="max range"></td></tr>
+      </tbody>
+    </table></div>
+    <p>Click <b>Save this frame</b> on the camera page once, for the presentation. When done:</p>
+    <p><button type="button" id="copy-results" class="btn">Copy my results</button> then paste them to Claude.</p>
+    <details><summary>If the numbers are off</summary><ul>
+      <li><b>All too big or too small by the same percentage:</b> the tag size is wrong. Re-measure the black square.</li>
+      <li><b>Tag flickers in and out:</b> glare on a screen or glossy paper. Tilt it slightly, or print on matte paper.</li>
+      <li><b>Never detected:</b> the tag must have a white margin around it, and must be a 5×5 tag (the class SVGs and our <code>/tag</code> page are). Check <code>target_id</code> matches the number in the file name.</li>
+      <li><b>y or z has the wrong sign:</b> tell Claude. The aiming depends on it.</li>
+    </ul></details>
+  </div>
+
+  <div class="step" data-step="extra">
+    <div class="step-head"><input type="checkbox" id="s-extra"><label for="s-extra"><h3>Bonus: check speed and the color mode</h3></label></div>
+    <span class="where pi">On the Pi · a second SSH window</span>
+    <p>Open another Mac Terminal window, <code>ssh pi@fe80::8aa2:9eff:fe28:5639%en0</code>, then:</p>
+    <div class="cmd"><pre>cd ~/water-turret && docker compose -f docker/compose.yaml run --rm turret ros2 topic hz /turret/target</pre><button type="button">Copy</button></div>
+    <p>With the tag in view, this prints how many detections per second we get (aim for 10+). Ctrl+C to stop. The browser panel shows video frames/s too.</p>
+    <p>Color mode (a red object instead of a tag): rerun the test with <code>mode:=color</code> at the end. Detection works out of the box for bright red. Tuning it for a specific shirt comes later.</p>
+  </div>
+
+  <div class="step" data-step="shutdown">
+    <div class="step-head"><input type="checkbox" id="s-shutdown"><label for="s-shutdown"><h3>Shut down properly</h3></label></div>
+    <span class="where pi">On the Pi</span>
+    <div class="cmd"><pre>sudo shutdown now</pre><button type="button">Copy</button></div>
+    <p>Wait until the green LED stops flickering (about 10 seconds), <b>then</b> unplug power. Pulling the power while it's running can corrupt the SD card.</p>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="eyebrow">Read while it builds</div>
+  <h2>How the software fits together</h2>
+  <p>The robot is a pipeline of small programs called <b>nodes</b>. Nodes don't call each other directly. They publish messages on named channels called <b>topics</b>, and any node can listen. This is ROS 2.</p>
+
+<pre class="mermaid">
+flowchart LR
+  CAM["RealSense<br/>color + depth"] -->|images| PER["perception<br/>where is the target?"]
+  PER -->|/turret/target| PLAN["planning<br/>how to hit it?"]
+  PLAN -->|/turret/aim| PAT["patrol<br/>what to do now?"]
+  PAT -->|/turret/command| HW["hardware<br/>Pi to Arduino"]
+  PAT -.->|/turret/fire| HW
+  HW -->|USB serial| ARD["Arduino<br/>servo + pump pulses"]
+</pre>
+
+  <div class="nodes">
+    <div class="node"><b>perception</b><p>Finds the target in each camera frame: an ArUco tag (corner-finding + <code>solvePnP</code> with the known tag size) or a colored blob (with RealSense depth). Converts the position from the camera's point of view to the turret's. Publishes <code>/turret/target</code>.</p></div>
+    <div class="node"><b>planning</b><p>Pure math. Azimuth = <code>atan2(y, x)</code>: how far to turn. Then projectile motion (HW0 physics) picks the barrel angle and water speed that land on the target, preferring the fastest, flattest shot. Publishes <code>/turret/aim</code>.</p></div>
+    <div class="node"><b>patrol</b><p>The brain, a state machine: SCAN (spin slowly) → TRACK (turn toward target) → FIRE → COOLDOWN → back to SCAN. It's the only node allowed to move motors. Starts <b>disarmed</b>: it aims but won't fire unless launched with <code>armed:=true</code>.</p></div>
+    <div class="node"><b>hardware</b><p>Converts angles and speeds into servo pulse widths (µs) and pump power (0–255) using calibration numbers, and sends text lines like <code>C 1550 1500 0</code> to the Arduino over USB.</p></div>
+    <div class="node"><b>Arduino</b><p>Deliberately dumb: applies the pulses it's told. If it hears nothing for 500 ms, it stops the base and the pump (a safety watchdog).</p></div>
+    <div class="node"><b>web_view</b><p>New today. Shows the camera and target readout in a browser, because the Pi has no screen. Not part of the control loop.</p></div>
+    <div class="node"><b>turret_sim</b><p>A fake camera + fake turret, so the whole pipeline can be tested on a laptop with no hardware. The automated tests use it to check the turret can find and hit a target behind it.</p></div>
+  </div>
+
+  <h3>Five ideas to be able to explain</h3>
+  <ol>
+    <li><b>The camera turns with the base.</b> So "target is 10° to the left in the image" <i>is</i> the aiming error. Patrol turns until that error is under 2°. That's why the continuous servo doesn't need a position sensor.</li>
+    <li><b>Every hardware number is a setting, not code.</b> Servo pulse ranges, camera position, pump speed curve all live in <code>turret.yaml</code>. When the turret is built, we measure those numbers and type them in.</li>
+    <li><b>Firing is a request with an answer</b> (a ROS <i>service</i>), not a constant stream like aiming. It's a deliberate act that reports success or failure.</li>
+    <li><b>Safety in layers:</b> disarmed by default, firing limited to 2 s, and the Arduino watchdog stops everything if the Pi crashes.</li>
+    <li><b>Docker:</b> the Pi 5 can't run the Ubuntu version ROS 2 Humble needs, so Humble runs in a container: a sealed box with its own Ubuntu 22.04 inside, sharing the Pi's USB and network.</li>
+  </ol>
+
+  <h3>Where things live in the code</h3>
+  <div class="table"><table>
+    <thead><tr><th>To understand…</th><th>Open</th></tr></thead>
+    <tbody>
+      <tr><td>Tag / color detection</td><td><code>turret_perception/detectors.py</code></td></tr>
+      <tr><td>Camera to turret coordinates</td><td><code>turret_perception/transforms.py</code></td></tr>
+      <tr><td>Projectile physics</td><td><code>turret_planning/ballistics.py</code></td></tr>
+      <tr><td>Scan → track → fire logic</td><td><code>turret_patrol/state_machine.py</code></td></tr>
+      <tr><td>Angles to servo pulses</td><td><code>turret_hardware/actuators.py</code></td></tr>
+      <tr><td>Every tunable number</td><td><code>turret_bringup/config/turret.yaml</code></td></tr>
+      <tr><td>Arduino side</td><td><code>firmware/turret_arduino/turret_arduino.ino</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Each node is split in two: a pure-logic file with the math (easy to read and test) and a thin <code>*_node.py</code> that connects it to ROS. Read the logic files first.</p>
+</section>
+
+<section id="quiz">
+  <div class="eyebrow">Know it cold</div>
+  <h2>Your teammates' questions</h2>
+  <p>Answer out loud, then open to check. Full details are on the <a href="https://claude.ai/artifact/1Ve793P8MX2dCTa7BRdTnJ" target="_blank" rel="noopener">team answers page</a>.</p>
+  <div class="qa">
+    <details><summary>How do we estimate the target's position?</summary>
+      <p>ArUco: find the tag's 4 corners and use <code>solvePnP</code> with the known tag size. That gives the 3D position from the color image alone. Color target: take RealSense depth over the blob instead. Then a fixed, measured camera-to-turret transform puts it in the turret's frame. Today's tape-measure table shows how accurate it is.</p></details>
+    <details><summary>How does the turret know where it's pointing, with no encoder on the base?</summary>
+      <p>It doesn't need to. The camera rotates with the base, so the target's offset in the image is the aiming error. Patrol turns until the error is under 2°: the camera closes the loop. The elevation servo is a normal positional servo.</p></details>
+    <details><summary>What do we power the Pi and camera with? Can 4 AA batteries do it?</summary>
+      <p>No. The Pi 5 + RealSense + Arduino peak around 12 W (~2.4 A at 5 V). Use a USB-C power bank rated 5 V 3 A, about 3 hours on 10,000 mAh. The servos and pump get their own 4.8–6 V pack (NiMH AAs work), with grounds tied together. Never power motors from the Pi or Arduino 5 V pin.</p></details>
+    <details><summary>What's special about powering a Pi 5?</summary>
+      <p>It officially wants 5 V 5 A. On a 3 A source it limits USB to 600 mA, too little for the RealSense. We set <code>usb_max_current_enable=1</code> to allow 1.6 A, which is safe because our load is about 12 W. Check with <code>vcgencmd get_throttled</code> → <code>0x0</code>.</p></details>
+    <details><summary>Does the Pi have PWM, or do we need the Arduino?</summary>
+      <p>The Pi has 2 hardware PWM channels; we need 3 (base, elevation, pump). Software PWM on Linux jitters, the pins are 3.3 V with no protection, and pigpio doesn't work on the Pi 5. The Arduino gives steady pulses, a crash watchdog, and it's already programmed. Keep it.</p></details>
+    <details><summary>Why are batteries on the rotating layer?</summary>
+      <p>The base spins continuously, so any cable through it would twist up. The water tube has the same problem; patrol can reverse the scan direction periodically (<code>sweep_period</code>).</p></details>
+    <details><summary>Why Docker on the Pi?</summary>
+      <p>ROS 2 Humble needs Ubuntu 22.04, which doesn't support the Pi 5. The container runs 22.04 + Humble + the RealSense driver, sharing the Pi's USB and network, so the Pi matches the lab machines.</p></details>
+  </div>
+</section>
+</div>
+
+<script>
+(function () {
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  document.querySelectorAll('.step').forEach(step => {
+    const box = step.querySelector('.step-head input');
+    if (!box) return;
+    const key = 'turret-step-' + step.dataset.step;
+    box.checked = store.get(key) === '1';
+    step.classList.toggle('done', box.checked);
+    box.addEventListener('change', () => {
+      store.set(key, box.checked ? '1' : '0');
+      step.classList.toggle('done', box.checked);
+    });
+  });
+  document.querySelectorAll('.cmd button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const text = btn.parentElement.querySelector('pre').textContent;
+      const done = () => { btn.textContent = 'Copied'; setTimeout(() => btn.textContent = 'Copy', 1500); };
+      const fallback = () => {
+        const range = document.createRange();
+        range.selectNodeContents(btn.parentElement.querySelector('pre'));
+        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        btn.textContent = 'Press Cmd+C';
+      };
+      try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+    });
+  });
+  document.querySelectorAll('#extra-table input').forEach(input => {
+    input.value = store.get('turret-' + input.id) || '';
+    input.addEventListener('input', () => store.set('turret-' + input.id, input.value));
+  });
+  const copyBtn = document.getElementById('copy-results');
+  if (copyBtn) copyBtn.addEventListener('click', () => {
+    const lines = ['Distance test (tape m -> camera x m, error):'];
+    document.querySelectorAll('#dist-table tbody tr').forEach(tr => {
+      const v = tr.querySelector('input').value || '-';
+      lines.push(`  ${tr.cells[0].textContent} -> ${v}  ${tr.querySelector('[data-err]').textContent}`);
+    });
+    const val = id => document.getElementById(id).value || '-';
+    lines.push(`30 cm left at 1 m: y = ${val('e-y')}`);
+    lines.push(`20 cm up at 1 m: z = ${val('e-z')}`);
+    lines.push(`max detection range: ${val('e-max')} m`);
+    const text = lines.join('\n');
+    const done = () => { copyBtn.textContent = 'Copied'; setTimeout(() => copyBtn.textContent = 'Copy my results', 1500); };
+    try { navigator.clipboard.writeText(text).then(done, () => prompt('Copy this:', text)); } catch (e) { prompt('Copy this:', text); }
+  });
+  document.querySelectorAll('#dist-table input').forEach(input => {
+    const cell = input.closest('tr').querySelector('[data-err]');
+    const update = () => {
+      const truth = parseFloat(cell.dataset.err), v = parseFloat(input.value);
+      if (isNaN(v)) { cell.textContent = ''; return; }
+      const err = (v - truth) * 100;
+      cell.textContent = (err >= 0 ? '+' : '') + err.toFixed(1) + ' cm (' + (100 * (v - truth) / truth).toFixed(1) + '%)';
+      store.set('turret-' + input.id, input.value);
+    };
+    input.value = store.get('turret-' + input.id) || '';
+    input.addEventListener('input', update);
+    update();
+  });
+})();
+</script>

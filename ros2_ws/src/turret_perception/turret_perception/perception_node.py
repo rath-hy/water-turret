@@ -32,8 +32,8 @@ DEFAULTS = {
     'depth_scale': 0.001,           # 16-bit depth units -> m (RealSense: mm)
     'max_depth_age': 0.2,           # s; older depth frames are ignored
     # ArUco
-    'aruco_dictionary': 'DICT_4X4_50',
-    'marker_size': 0.10,            # m, black square edge
+    'aruco_dictionary': 'DICT_5X5_50',  # the class tags (aruco_svg_files)
+    'marker_size': 0.150,           # m, black square edge
     'target_id': -1,                # -1 = any marker
     # Color (OpenCV HSV: H 0-179, S/V 0-255; lower H > upper H wraps around)
     'hsv_lower': [0, 120, 70],

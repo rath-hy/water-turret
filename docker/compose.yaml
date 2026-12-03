@@ -1,4 +1,4 @@
-# Runs the turret on the Raspberry Pi 5 (Ubuntu 24.04 host, ROS 2 Humble inside).
+# Runs the turret on the Raspberry Pi 5 (Raspberry Pi OS host, ROS 2 Humble inside).
 #
 #   docker compose -f docker/compose.yaml build          # after every git pull
 #   docker compose -f docker/compose.yaml up             # full robot, DISARMED

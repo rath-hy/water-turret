@@ -20,8 +20,8 @@ perception:
     camera_info_topic: /camera/camera/color/camera_info
     depth_topic: /camera/camera/aligned_depth_to_color/image_raw
     depth_scale: 0.001
-    aruco_dictionary: DICT_4X4_50
-    marker_size: 0.10         # MEASURE: printed tag's black square edge, m
+    aruco_dictionary: DICT_5X5_50   # matches aruco_svg_files (5x5_AR<id>_150mm.svg)
+    marker_size: 0.150        # MEASURE: printed tag's black square edge, m (150 mm at 100% print)
     target_id: -1             # -1 = any tag
     hsv_lower: [0, 120, 70]   # red; tune with a color picker on a real image
     hsv_upper: [10, 255, 255]

@@ -99,9 +99,14 @@ along the way (they refine the original design above):
   overrides. The launch files merge overrides via `turret_bringup/config.py`, and tests
   use node-scoped `-p node:param:=value`.
 - **Hardware in hand (2026-11-19): Raspberry Pi 5, 8 GB**, 256 GB SD card, plus the
-  RealSense. Ubuntu 22.04 doesn't support the Pi 5, so the Pi runs Ubuntu Server 24.04 and
-  Humble runs in Docker (`docker/Dockerfile.robot` + `docker/compose.yaml`, set up by
+  RealSense. Ubuntu 22.04 doesn't support the Pi 5, so the Pi runs Raspberry Pi OS Lite
+  64-bit (chosen over Ubuntu Server 24.04 because it advertises `turret.local` out of the
+  box) and Humble runs in Docker (`docker/Dockerfile.robot` + `docker/compose.yaml`, set up by
   `scripts/pi5_setup.sh`). The Pi 5 wants a 5 V 5 A supply; on a 3 A supply it caps USB
   at 600 mA unless `usb_max_current_enable=1`.
+  Code reaches the Pi via `scripts/push_to_pi.sh` (tar over SSH; the repo is private).
+  The Pi is headless: `web_view_node` serves the camera + target readout on port 8080,
+  and `camera_test.launch.py` runs camera + perception with a zero extrinsic.
+- The user is new to the Pi and RealSense: give exact, step-by-step instructions.
 - Still to validate on real hardware: everything marked `MEASURE` in
   `turret_bringup/config/turret.yaml`, plus the RViz config (not yet opened in a GUI).

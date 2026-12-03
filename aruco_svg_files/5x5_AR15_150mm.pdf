@@ -1,0 +1,58 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1158 >>
+stream
+0 g
+93.402 203.402 425.197 425.197 re f
+1 g
+275.629 507.114 60.742 60.742 re f
+397.114 506.614 60.742 61.242 re f
+336.371 446.371 61.242 60.742 re f
+397.114 446.371 60.742 60.742 re f
+154.144 385.129 61.242 61.242 re f
+214.886 385.129 60.742 61.242 re f
+154.144 324.386 61.242 61.242 re f
+214.886 324.386 60.742 61.242 re f
+336.371 324.386 61.242 61.242 re f
+397.114 324.386 60.742 61.242 re f
+154.144 264.144 61.242 60.742 re f
+214.886 264.144 61.242 60.742 re f
+275.629 264.144 61.242 60.742 re f
+336.371 264.144 61.242 60.742 re f
+397.114 264.144 60.742 60.742 re f
+0 g
+164.268 132.535 283.465 1.2 re f
+164.268 128.535 0.8 9.2 re f
+446.932 128.535 0.8 9.2 re f
+BT /F1 10 Tf 231.00 114.54 Td (This bar must measure exactly 100 mm) Tj ET
+BT /F1 16 Tf 72.00 732.00 Td (ArUco tag  id 15   \(DICT_5X5_50\)) Tj ET
+BT /F1 11 Tf 72.00 712.00 Td (Black square = 150 mm. Print at 100% / Actual size \(NOT "Fit to page"\).) Tj ET
+BT /F1 11 Tf 72.00 696.00 Td (Keep the white paper around the tag. Mount flat; avoid glossy covers.) Tj ET
+BT /F1 10 Tf 72.00 60.00 Td (Set marker_size to the measured black-square edge in meters \(e.g. 0.150\) and target_id:=15.) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001451 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1521
+%%EOF

@@ -47,7 +47,7 @@ def _undistort_pixel(u, v, K, D):
 
 class ArucoDetector:
 
-    def __init__(self, dictionary: str = 'DICT_4X4_50', marker_size: float = 0.10,
+    def __init__(self, dictionary: str = 'DICT_5X5_50', marker_size: float = 0.150,
                  target_id: int = -1):
         if not hasattr(cv2, 'aruco'):
             raise RuntimeError('cv2.aruco missing: install opencv-contrib-python '

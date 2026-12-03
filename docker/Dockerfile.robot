@@ -1,7 +1,7 @@
 # Robot runtime image for the Raspberry Pi 5 (also builds on x86 and Apple silicon).
 #
-# Why Docker: the Pi 5 needs Ubuntu 24.04 (22.04 doesn't support it), but the
-# project is on ROS 2 Humble, which is built for 22.04. This image is Ubuntu 22.04
+# Why Docker: the Pi 5 runs Raspberry Pi OS (Ubuntu 22.04 doesn't support it), but the
+# project is on ROS 2 Humble, which is built for Ubuntu 22.04. This image is 22.04
 # + Humble + the RealSense driver + our workspace, already built.
 #
 # Normally used through docker/compose.yaml:

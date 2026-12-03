@@ -159,14 +159,14 @@ ros2 topic echo /turret/target                             # hold up a printed D
 <section>
   <div class="eyebrow">Setup</div>
   <h2>Pi 5 operating system</h2>
-  <p class="verdict">Flash Ubuntu Server 24.04 LTS (64-bit). ROS 2 Humble runs inside Docker on top of it.</p>
-  <p>The class uses ROS 2 Humble, which needs Ubuntu 22.04, and 22.04 doesn't run on the Pi 5. So the Pi runs 24.04 and a Docker container provides 22.04 + Humble + the RealSense driver + our code. Topics still reach lab machines and laptops on the same network, so RViz can run there.</p>
+  <p class="verdict">Flash Raspberry Pi OS Lite (64-bit). ROS 2 Humble runs inside Docker on top of it.</p>
+  <p>The class uses ROS 2 Humble, which needs Ubuntu 22.04, and 22.04 doesn't run on the Pi 5. So the Pi runs Raspberry Pi OS and a Docker container provides 22.04 + Humble + the RealSense driver + our code. We picked Raspberry Pi OS over Ubuntu Server because it shows up as <code>turret.local</code> on the network out of the box, so there's no hunting for its IP address. Topics still reach lab machines and laptops on the same network, so RViz can run there.</p>
   <ol>
-    <li>In Raspberry Pi Imager pick <i>Other general-purpose OS → Ubuntu → Ubuntu Server 24.04 LTS (64-bit)</i>. In its settings set hostname <code>turret</code>, a username, Wi-Fi, and turn on SSH.</li>
-    <li>Plug the RealSense into a blue USB 3 port, SSH in, clone the repo, and run <code>bash scripts/pi5_setup.sh --usb-max-current</code>.</li>
-    <li>Log out and back in, then start the camera and perception without the Arduino:
+    <li>In Raspberry Pi Imager pick <i>Raspberry Pi OS (other) → Raspberry Pi OS Lite (64-bit)</i>. In its settings set hostname <code>turret</code>, username <code>pi</code>, Wi-Fi (a phone hotspot; eduroam won't work), and turn on SSH.</li>
+    <li>From a laptop with the repo, <code>bash scripts/push_to_pi.sh</code> copies the code over. Then on the Pi run <code>bash scripts/pi5_setup.sh --usb-max-current</code> and reboot.</li>
+    <li>With the RealSense in a blue USB 3 port, run the camera test and open <code>http://turret.local:8080</code> to see the camera and the measured target position:
 <pre>docker compose -f docker/compose.yaml run --rm turret \
-    ros2 launch turret_bringup robot.launch.py dry_run:=true</pre></li>
+    ros2 launch turret_bringup camera_test.launch.py</pre></li>
   </ol>
   <p class="muted">Why not Ubuntu 24.04 with ROS 2 Jazzy installed directly? It would work on the Pi, but then the Pi and the lab machines would run different ROS versions. Keeping Humble everywhere avoids that.</p>
 </section>
