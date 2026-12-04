@@ -3,7 +3,7 @@
 import os
 
 from ament_index_python.packages import get_package_share_directory
-from launch.actions import IncludeLaunchDescription
+from launch.actions import GroupAction, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 
@@ -18,11 +18,14 @@ def camera_actions(color_profile=DEFAULT_COLOR_PROFILE, depth_profile=DEFAULT_DE
     """Start the RealSense driver with color + depth aligned to color."""
     rs_launch = os.path.join(get_package_share_directory('realsense2_camera'),
                              'launch', 'rs_launch.py')
-    return [IncludeLaunchDescription(
+    include = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(rs_launch),
         launch_arguments={'align_depth.enable': 'true',
                           'pointcloud.enable': 'false',
                           'rgb_camera.color_profile': color_profile,
                           'depth_module.depth_profile': depth_profile,
                           'enable_gyro': 'false', 'enable_accel': 'false',
-                          'enable_infra1': 'false', 'enable_infra2': 'false'}.items())]
+                          'enable_infra1': 'false', 'enable_infra2': 'false'}.items())
+    # forwarding=False: don't pass our own launch args (mode, marker_size, ...) to the
+    # RealSense launch file, which warns about every name it doesn't know.
+    return [GroupAction([include], forwarding=False)]

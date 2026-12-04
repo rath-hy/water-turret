@@ -40,7 +40,7 @@ DEFAULTS = {
     'min_area': 200.0,              # px
     'object_width': 0.10,           # m, used for distance when there's no depth
     'min_confidence': 0.3,
-    # Camera pose in turret_base (from calibrate_extrinsic)
+    # Camera pose in turret_base (MEASURE)
     'camera_xyz': [0.05, 0.0, 0.15],
     'camera_rpy_deg': [0.0, 0.0, 0.0],
     'publish_debug_image': True,

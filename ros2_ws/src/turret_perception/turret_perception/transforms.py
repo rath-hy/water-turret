@@ -6,7 +6,7 @@ Frames:
   * turret_base: where the planner wants targets
 
 The camera is bolted to the rotating base, so the camera -> turret_base
-transform is a constant, measured once (turret_calibration calibrate_extrinsic)
+transform is a constant, measured once
 and passed in as parameters: camera_xyz (m) and camera_rpy_deg.
 """
 
