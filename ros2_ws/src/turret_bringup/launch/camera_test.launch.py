@@ -2,7 +2,6 @@
 
     ros2 launch turret_bringup camera_test.launch.py
     ros2 launch turret_bringup camera_test.launch.py mode:=color     # HSV blob instead of ArUco
-    ros2 launch turret_bringup camera_test.launch.py camera:=webcam  # laptop webcam
     ros2 launch turret_bringup camera_test.launch.py color_profile:=1280,720,30  # sharper
     ros2 launch turret_bringup camera_test.launch.py dictionary:=DICT_6X6_250 marker_size:=0.04
 
@@ -37,8 +36,7 @@ def launch_setup(context):
     if arg('target_id'):
         perception['target_id'] = int(arg('target_id'))
     config = config_io.with_overrides(arg('config'), {'perception': perception})
-    return camera_actions(arg('camera'), arg('webcam_source'),
-                          arg('color_profile'), arg('depth_profile')) + [
+    return camera_actions(arg('color_profile'), arg('depth_profile')) + [
         Node(package='turret_perception', executable='perception_node', name='perception',
              parameters=[config], output='screen'),
         Node(package='turret_perception', executable='web_view_node', name='web_view',
@@ -50,9 +48,6 @@ def generate_launch_description():
     share = get_package_share_directory('turret_bringup')
     return LaunchDescription([
         DeclareLaunchArgument('config', default_value=os.path.join(share, 'config', 'turret.yaml')),
-        DeclareLaunchArgument('camera', default_value='realsense',
-                              description='realsense | webcam'),
-        DeclareLaunchArgument('webcam_source', default_value='0'),
         DeclareLaunchArgument('color_profile', default_value=DEFAULT_COLOR_PROFILE,
                               description="RealSense color 'width,height,fps'"),
         DeclareLaunchArgument('depth_profile', default_value=DEFAULT_DEPTH_PROFILE,

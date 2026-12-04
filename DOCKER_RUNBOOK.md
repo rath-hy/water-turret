@@ -65,6 +65,9 @@ docker compose -f docker/compose.yaml down
 
 Your code and build output are untouched (they live on the host).
 
+If packages were deleted or renamed, clear the old build first: `rm -rf build install log`
+(inside, in `/ws`), then rebuild.
+
 ## Updating
 
 | What changed | Do this |
@@ -107,8 +110,8 @@ ros2 run ...
 
 4. Clone the repo. It's private, so GitHub asks for a username and password. Use a
    personal access token as the password (GitHub → Settings → Developer settings →
-   Personal access tokens → Fine-grained, read access to `rath-hy/water-turret`
-   contents). Save it so `git pull` doesn't ask again:
+   Personal access tokens → Tokens (classic) → scope `repo`; fine-grained tokens can't
+   reach a repo owned by another user). Save it so `git pull` doesn't ask again:
 
    ```bash
    git config --global credential.helper store
@@ -123,7 +126,7 @@ ros2 run ...
 ## Laptop notes (Windows)
 
 - Start Docker Desktop first.
-- RViz isn't in the image: use `rviz:=false`, e.g. `ros2 launch turret_bringup sim.launch.py rviz:=false`.
+- RViz isn't in the image.
 - Docker Desktop can't see USB devices, so no RealSense or Arduino on the laptop.
 - Port 8080 / sharing topics with other machines requires Docker Desktop → Settings →
   Resources → Network → enable host networking.

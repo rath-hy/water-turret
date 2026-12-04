@@ -3,7 +3,7 @@
 <package format="3">
   <name>turret_interfaces</name>
   <version>0.1.0</version>
-  <description>Custom messages and services for the water turret.</description>
+  <description>Custom messages for the water turret.</description>
   <maintainer email="puthyrathy@gmail.com">rath hy</maintainer>
   <license>MIT</license>
 

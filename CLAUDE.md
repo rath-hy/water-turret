@@ -80,33 +80,30 @@ physical turret exists. Minimal functional system first, then augment.
 
 - Test ROS nodes by unit-testing topics, services, and actions (per the proposal).
 
-## Implementation status (2026-11-01)
+## Implementation status (2026-12-04)
 
-All 8 priorities have a first implementation. 71 tests pass in Docker (`docker/Dockerfile`).
-See README.md for packages, interfaces, and run/calibration steps. Decisions made
-along the way (they refine the original design above):
+**Reset to the camera pipeline.** The first full implementation (perception, planning,
+patrol, hardware bridge, simulator, calibration; commit `36b6892`) was stripped back so
+the user can rebuild and understand the nodes one at a time. What remains:
+`turret_interfaces` (`TargetLocation` only), `turret_common`, `turret_perception`
+(`perception_node`, `web_view_node`), `turret_bringup` (`camera_test.launch.py`,
+perception-only `turret.yaml`). Arduino firmware was also removed. When re-adding a
+node, the old version in git history is a reference, not something to restore wholesale.
 
-- 4 runtime nodes + a simulator: perception → planning → patrol → **hardware** (Arduino
-  bridge). `turret_sim` replaces perception + hardware for testing.
-- Patrol is the only node that commands actuators (`/turret/command`); firing is the
-  `/turret/fire` service. Patrol starts disarmed (`armed:=true` to fire).
-- Custom serial protocol (not pyfirmata): `C <base_us> <elev_us> <duty>`, with a 500 ms
-  watchdog in the firmware. All calibration lives on the Pi as parameters.
+Decisions that still hold:
+
 - The camera is assumed to rotate with the base. The base is a continuous servo
   (speed control), so aiming closes the loop through the camera.
 - Pure logic modules never import rclpy; `*_node.py` files are thin wrappers.
 - Gotcha: node-specific sections in a params YAML beat global `-p`/launch-dict
-  overrides. The launch files merge overrides via `turret_bringup/config.py`, and tests
-  use node-scoped `-p node:param:=value`.
-- **Hardware in hand (2026-11-19): Raspberry Pi 5, 8 GB**, 256 GB SD card, plus the
-  RealSense. Ubuntu 22.04 doesn't support the Pi 5, so the Pi runs Raspberry Pi OS Lite
-  64-bit (chosen over Ubuntu Server 24.04 because it advertises `turret.local` out of the
-  box) and Humble runs in Docker (`docker/Dockerfile.robot` + `docker/compose.yaml`, set up by
-  `scripts/pi5_setup.sh`). The Pi 5 wants a 5 V 5 A supply; on a 3 A supply it caps USB
-  at 600 mA unless `usb_max_current_enable=1`.
-  Code reaches the Pi via `scripts/push_to_pi.sh` (tar over SSH; the repo is private).
-  The Pi is headless: `web_view_node` serves the camera + target readout on port 8080,
-  and `camera_test.launch.py` runs camera + perception with a zero extrinsic.
-- The user is new to the Pi and RealSense: give exact, step-by-step instructions.
-- Still to validate on real hardware: everything marked `MEASURE` in
-  `turret_bringup/config/turret.yaml`, plus the RViz config (not yet opened in a GUI).
+  overrides. Launch files merge overrides via `turret_bringup/config.py`.
+- **Hardware (2026-11-19): Raspberry Pi 5, 8 GB** + RealSense. The Pi runs Raspberry Pi
+  OS Lite 64-bit (advertises `turret.local`); Humble runs in Docker. The Pi 5 wants a
+  5 V 5 A supply; on 3 A it caps USB at 600 mA unless `usb_max_current_enable=1`.
+- **Docker (simplified 2026-12-04):** one image (`docker/Dockerfile`, no code inside) for
+  laptop and Pi; `docker/compose.yaml` mounts `ros2_ws` at `/ws`, starts idle
+  (`up -d`, then `exec turret bash`), and nodes are run by hand. Code reaches the Pi
+  by `git pull` (HTTPS + token). See `DOCKER_RUNBOOK.md`. Docker Desktop on Windows
+  can't see USB, so camera tests run on the Pi.
+- The Pi is headless: `web_view_node` serves the camera + target readout on port 8080.
+- The user is new to Docker, the Pi and RealSense, and wants short, direct answers.

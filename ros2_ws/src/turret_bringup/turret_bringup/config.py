@@ -1,9 +1,9 @@
 """Config loading for the launch files.
 
 Why this exists: ROS parameter precedence is surprising. A node-specific
-section in a params file (`patrol: armed: false`) beats a dict or `-p` passed
+section in a params file (`perception: marker_size: 0.15`) beats a dict or `-p` passed
 alongside it, because those are applied as wildcard (`/**`) parameters. So a
-launch argument like armed:=true would silently lose. Instead, launch files
+launch argument like marker_size:=0.05 would silently lose. Instead, launch files
 merge their overrides into the node's own section and write a temporary copy.
 """
 

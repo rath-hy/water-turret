@@ -3,8 +3,8 @@
     ros2 run turret_perception web_view_node
     then open http://turret.local:8080 on a laptop or phone on the same Wi-Fi.
 
-Subscribes to the perception debug image (or any Image topic), the target, and
-the patrol state, and hands them to web_view.WebView. Thin wrapper only.
+Subscribes to the perception debug image (or any Image topic) and the target,
+and hands them to web_view.WebView. Thin wrapper only.
 """
 
 import time
@@ -13,7 +13,6 @@ from cv_bridge import CvBridge
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
-from std_msgs.msg import String
 
 from turret_common import topics
 from turret_common.node_utils import Params, run_node
@@ -42,7 +41,6 @@ class WebViewNode(Node):
 
         self.create_subscription(Image, p.image_topic, self.on_image, qos_profile_sensor_data)
         self.create_subscription(TargetLocation, topics.TARGET, self.on_target, 10)
-        self.create_subscription(String, topics.PATROL_STATE, self.on_patrol_state, 10)
         self.get_logger().info(
             f'web view on port {self.view.port} showing {p.image_topic}: '
             f'open http://<pi-hostname>.local:{self.view.port}')
@@ -61,9 +59,6 @@ class WebViewNode(Node):
             'x': msg.position.x, 'y': msg.position.y, 'z': msg.position.z,
             'marker_id': msg.marker_id, 'confidence': msg.confidence,
             'frame': msg.header.frame_id})
-
-    def on_patrol_state(self, msg: String):
-        self.view.set_status('patrol_state', msg.data)
 
     def shutdown(self):
         self.view.stop()

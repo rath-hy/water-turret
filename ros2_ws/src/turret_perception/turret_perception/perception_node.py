@@ -3,8 +3,7 @@
 Thin ROS wrapper: converts images with cv_bridge, runs a detector from
 detectors.py, transforms the best detection into turret_base with
 transforms.CameraMount, and publishes. Works with the RealSense (color +
-aligned depth) or any camera that publishes Image + CameraInfo
-(e.g. image_source_node with a laptop webcam).
+aligned depth) or any camera that publishes Image + CameraInfo.
 """
 
 import math

@@ -20,7 +20,6 @@ setup(
     entry_points={
         'console_scripts': [
             'perception_node = turret_perception.perception_node:main',
-            'image_source_node = turret_perception.image_source_node:main',
             'web_view_node = turret_perception.web_view_node:main',
             'make_tag = turret_perception.web_view:main',
         ],

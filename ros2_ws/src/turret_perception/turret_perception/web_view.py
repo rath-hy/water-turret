@@ -7,7 +7,7 @@ The Pi has no screen, so this serves a small web page instead:
     http://turret.local:8080/frame.jpg the latest frame, to save
 
 WebView knows nothing about ROS. web_view_node feeds it JPEG frames and
-status fields (target position, patrol state, ...).
+status fields (target position, ...).
 """
 
 import json
@@ -59,7 +59,6 @@ INDEX_HTML = """<!doctype html>
   <tr><td>y (left)</td><td id="y">-</td></tr>
   <tr><td>z (up)</td><td id="z">-</td></tr>
   <tr><td>tag id</td><td id="id">-</td></tr>
-  <tr><td>patrol</td><td id="patrol">-</td></tr>
   <tr><td>video</td><td id="fps">-</td></tr>
  </table>
  <p><a href="/tag" target="_blank">Show a tag on this device</a> &middot;
@@ -82,7 +81,6 @@ async function poll() {
       $('state').textContent = 'no target in view'; $('state').className = 'none';
       $('dist').textContent = '-';
     }
-    $('patrol').textContent = s.patrol_state ? s.patrol_state.value : '(not running)';
     $('fps').textContent = s.fps ? s.fps.value.toFixed(1) + ' frames/s' : 'no frames yet';
   } catch (e) { $('state').textContent = 'lost connection to the Pi'; $('state').className = 'none'; }
   setTimeout(poll, 250);
