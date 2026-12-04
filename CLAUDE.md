@@ -92,8 +92,11 @@ node, the old version in git history is a reference, not something to restore wh
 
 Decisions that still hold:
 
-- The camera is assumed to rotate with the base. The base is a continuous servo
-  (speed control), so aiming closes the loop through the camera.
+- **The camera is fixed to the gun tip** (2026-12-04), so it tilts with the elevation
+  servo and turns with the base. **Aiming is relative visual servoing, no TF:** the
+  target's position in the camera frame is the aim error; `control_loop` sends relative
+  commands (Δ elevation + base speed) and the Arduino keeps the absolute elevation.
+  Projectile motion is deferred. See `ROS_FLOW.md`.
 - Pure logic modules never import rclpy; `*_node.py` files are thin wrappers.
 - Gotcha: node-specific sections in a params YAML beat global `-p`/launch-dict
   overrides. Launch files merge overrides via `turret_bringup/config.py`.

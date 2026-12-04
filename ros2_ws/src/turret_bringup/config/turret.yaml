@@ -23,3 +23,18 @@ perception:
     camera_xyz: [0.05, 0.0, 0.15]       # MEASURE: camera position on the turret (calibration tool removed)
     camera_rpy_deg: [0.0, 0.0, 0.0]     # MEASURE: camera position on the turret (calibration tool removed)
     publish_debug_image: true
+
+control_loop:
+  ros__parameters:
+    elevation_gain: 0.3       # TUNE: fraction of the pitch error corrected per command (0..1)
+    base_gain: 1.0            # TUNE: base speed per radian of yaw error
+    max_base_speed: 0.5       # -1..1 scale
+    aim_tolerance_deg: 1.0    # smaller errors count as on target
+    target_timeout: 0.5       # s without a target message -> target lost
+    stop_rate: 10.0           # Hz, STOP commands while no target
+
+serial_bridge:
+  ros__parameters:
+    port: /dev/ttyACM0        # Arduino Uno; '' = dry run (only log)
+    baud: 115200
+    reconnect_period: 1.0     # s between attempts to open the port

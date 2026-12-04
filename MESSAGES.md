@@ -1,6 +1,6 @@
 # Messages
 
-Every message type on the topics in [ROS_FLOW.md](ROS_FLOW.md).
+Every message type on the arrows in [ROS_FLOW.md](ROS_FLOW.md). *Planned* = not implemented yet.
 
 ## Custom (`turret_interfaces`)
 
@@ -28,6 +28,52 @@ float32 width                       # target size, meters (0.0 if unknown)
 float32 height
 float32 confidence                  # 0.0 to 1.0
 ```
+
+### `turret_interfaces/msg/TurretCommand`
+
+Topic: `/turret/command`. Published by `control_loop`, forwarded as-is by `serial_bridge`.
+Relative: the Arduino adds `delta_elevation_deg` to its current angle.
+
+```
+std_msgs/Header header
+    builtin_interfaces/Time stamp   # when the command was made
+
+float32 delta_elevation_deg         # change in gun angle, degrees, + = up
+float32 base_speed                  # base rotation, -1.0 (full right) to 1.0 (full left), 0 = stop
+```
+
+## Internal (inside a node, not on a topic)
+
+### `AngleError`
+
+Returned by `angle_error()` in `turret_control/aiming.py`. A plain Python value, not a
+ROS message. Input is the target's `geometry_msgs/Point` (`TargetLocation.position`).
+
+```
+float yaw      # radians, atan2(y, x), + = target is left
+float pitch    # radians, atan2(z, hypot(x, y)), + = target is above
+```
+
+## Serial (Pi → Arduino)
+
+### Command line
+
+Sent by `serial_bridge` for every `TurretCommand`. One ASCII line, 115200 baud:
+
+```
+C <delta_elevation_deg> <base_speed>      (ends with a newline)
+
+example:  C 2.50 -0.300       (2 and 3 decimals)
+```
+
+Arduino side (planned, firmware not written yet): the Arduino adds `delta_elevation_deg` to its stored angle, clamps it to 0–180°, and
+converts `base_speed` to the base servo's PWM. It stops the base if no line arrives for
+500 ms (watchdog).
+
+## Browser
+
+`web_view` serves `http://<pi>:8080`: an MJPEG video stream of `/turret/debug_image` and a
+JSON status with the latest target (`x`, `y`, `z`, `marker_id`, `confidence`).
 
 ## Standard ROS
 
