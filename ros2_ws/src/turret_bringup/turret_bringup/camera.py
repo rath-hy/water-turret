@@ -28,7 +28,7 @@ def camera_actions(color_profile=DEFAULT_COLOR_PROFILE, depth_profile=DEFAULT_DE
                           'enable_infra1': 'false', 'enable_infra2': 'false',
                           # Short fixed exposure: less motion blur when the turret moves.
                           'rgb_camera.enable_auto_exposure': 'false',
-                          'rgb_camera.exposure': '100',   # 0.1 ms units; try 50-150
+                          'rgb_camera.exposure': '35',   # 0.1 ms units; try 50-150
                           'rgb_camera.gain': '128'}.items())
     # forwarding=False: don't pass our own launch args (mode, marker_size, ...) to the
     # RealSense launch file, which warns about every name it doesn't know.
