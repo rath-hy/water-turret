@@ -4,6 +4,13 @@ No processing: each TurretCommand is formatted as one line (protocol.py) and wri
 to the serial port. If the port can't be opened (Arduino unplugged), it retries every
 `reconnect_period` seconds. With port:='' it only logs the lines (dry run).
 
+It also reads everything the Arduino sends back. This is required, not optional: the
+Arduino echoes every command, and if nobody reads it the Linux input buffer fills in
+~10 s, the USB link stalls, and writes time out.
+Routine replies (IN/OK) are logged at debug level, everything else (control ready,
+WATCHDOG, ERR) at info. See all of it with:
+    --ros-args --log-level serial_bridge:=debug
+
     ros2 run turret_serial serial_bridge_node
     ros2 run turret_serial serial_bridge_node --ros-args -p "port:=''"   # dry run
 """
@@ -20,7 +27,10 @@ DEFAULTS = {
     'port': '/dev/ttyACM0',     # '' = dry run, only log
     'baud': 115200,
     'reconnect_period': 1.0,    # s between attempts to open the port
+    'read_period': 0.02,        # s between reads of the Arduino's replies
 }
+
+ROUTINE_PREFIXES = ('IN ', 'OK ')
 
 
 class SerialBridgeNode(Node):
@@ -29,9 +39,11 @@ class SerialBridgeNode(Node):
         super().__init__('serial_bridge')
         self.params = Params(self, DEFAULTS)
         self.serial = None
+        self.rx_buffer = b''
 
         self.create_subscription(TurretCommand, topics.COMMAND, self.on_command, 10)
         self.create_timer(self.params.values.reconnect_period, self.connect)
+        self.create_timer(self.params.values.read_period, self.read_replies)
         self.connect()
 
     def connect(self):
@@ -40,9 +52,18 @@ class SerialBridgeNode(Node):
             return
         try:
             self.serial = serial.Serial(p.port, p.baud, timeout=0, write_timeout=0.1)
+            self.rx_buffer = b''
             self.get_logger().info(f'connected to {p.port} at {p.baud} baud')
         except serial.SerialException as e:
             self.get_logger().warn(f'cannot open {p.port}: {e}', throttle_duration_sec=10.0)
+
+    def disconnect(self, reason):
+        self.get_logger().error(f'serial error, reconnecting: {reason}')
+        try:
+            self.serial.close()
+        except serial.SerialException:
+            pass
+        self.serial = None
 
     def on_command(self, msg: TurretCommand):
         line = format_command(msg.delta_elevation_deg, msg.base_speed)
@@ -53,10 +74,36 @@ class SerialBridgeNode(Node):
             return  # not connected; the timer keeps retrying
         try:
             self.serial.write(line)
+        except serial.SerialTimeoutException:
+            # Busy link: drop this command, the next one follows shortly.
+            # Don't reconnect: reopening the port resets the Arduino (~2 s freeze).
+            self.get_logger().warn('serial write timed out, command dropped',
+                                   throttle_duration_sec=2.0)
         except serial.SerialException as e:
-            self.get_logger().error(f'serial write failed, reconnecting: {e}')
-            self.serial.close()
-            self.serial = None
+            self.disconnect(e)
+
+    def read_replies(self):
+        if self.serial is None:
+            return
+        try:
+            data = self.serial.read(self.serial.in_waiting or 1)
+        except serial.SerialException as e:
+            self.disconnect(e)
+            return
+        if not data:
+            return
+        self.rx_buffer += data
+        *lines, self.rx_buffer = self.rx_buffer.split(b'\n')
+        for raw in lines:
+            text = raw.decode('ascii', errors='replace').strip()
+            if not text:
+                continue
+            if text.startswith(ROUTINE_PREFIXES):
+                self.get_logger().debug(f'arduino: {text}')
+            else:
+                self.get_logger().info(f'arduino: {text}')
+        if len(self.rx_buffer) > 256:  # no newline in a long time: junk, drop it
+            self.rx_buffer = b''
 
     def shutdown(self):
         if self.serial is not None:

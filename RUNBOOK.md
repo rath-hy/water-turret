@@ -51,13 +51,12 @@ ros2 run turret_control control_loop_node --ros-args --params-file src/turret_br
 
 Logs `target found` / `target lost`.
 
-## 4. Serial monitor, optional (terminal 3, start before the bridge)
+## 4. Serial monitor (built into the bridge)
 
-```bash
-python3 -m serial.tools.miniterm /dev/ttyACM0 115200
-```
-
-Quit with **Ctrl+]**. Don't type in it.
+The bridge reads and logs the Arduino's replies itself (`arduino: ...` lines). It has
+to: unread replies fill the buffer and stall the link after ~10 s. Don't run miniterm
+at the same time (the two would split the output). To see every `IN`/`OK` line, add
+`--log-level serial_bridge:=debug` to the command below.
 
 ## 5. Serial bridge (terminal 4)
 
