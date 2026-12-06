@@ -26,8 +26,8 @@ perception:
 
 control_loop:
   ros__parameters:
-    elevation_gain: 0.3       # TUNE: fraction of the pitch error corrected per command (0..1)
-    base_gain: 4.0            # TUNE: base speed per radian of yaw error
+    elevation_gain: 0.9       # TUNE: fraction of the pitch error corrected per command (0..1)
+    base_gain: 10.0            # TUNE: base speed per radian of yaw error
     max_base_speed: 0.5       # -1..1 scale
     aim_tolerance_deg: 1.0    # smaller errors count as on target
     target_timeout: 0.5       # s without a target message -> target lost
