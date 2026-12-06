@@ -66,9 +66,10 @@ C <delta_elevation_deg> <base_speed>      (ends with a newline)
 example:  C 2.50 -0.300       (2 and 3 decimals)
 ```
 
-Arduino side (planned, firmware not written yet): the Arduino adds `delta_elevation_deg` to its stored angle, clamps it to 0–180°, and
-converts `base_speed` to the base servo's PWM. It stops the base if no line arrives for
-500 ms (watchdog).
+Arduino side (`firmware/control/control.ino`): adds `delta_elevation_deg` to its stored
+pitch, clamps it to 70–160°, and maps `base_speed` to the yaw servo's pulse
+(1460 µs ± 100). It stops yaw if no line arrives for 500 ms (watchdog). It replies
+`OK pitch=<deg> yaw_us=<us>` to each line.
 
 ## Browser
 

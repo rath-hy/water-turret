@@ -99,12 +99,11 @@ ros2 run ...
    sudo usermod -aG docker,dialout $USER
    ```
 
-2. If you're not on the official 5 V 5 A supply, let USB draw enough current for the
-   RealSense:
-
-   ```bash
-   echo 'usb_max_current_enable=1' | sudo tee -a /boot/firmware/config.txt
-   ```
+2. Power: use the official 5.1 V 5 A supply. On anything weaker the Pi limits USB to
+   600 mA, which isn't enough for the RealSense. Don't work around that with
+   `usb_max_current_enable=1` on a weak supply: the Pi browns out and shuts down. Use the
+   official supply, or a powered USB hub for the RealSense. Check with
+   `vcgencmd get_throttled` (`0x0` = OK).
 
 3. `sudo reboot`, then SSH back in.
 
