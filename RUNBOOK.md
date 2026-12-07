@@ -79,6 +79,58 @@ add `-p serial_bridge:port:=/dev/ttyUSB0`. No Arduino: add `-p "serial_bridge:po
 
 Watch any topic from another terminal: `ros2 topic echo /turret/target` or `/turret/command`.
 
+## Set parameters live
+
+Live = applies immediately. Restart = only read when the node starts (edit
+`turret.yaml` or `camera.py` instead). `ros2 param set` is lost on restart: copy good
+values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
+
+| Node | Command | Live? |
+|---|---|---|
+| control_loop | `ros2 param set /control_loop elevation_kp 0.9` | Live |
+| control_loop | `ros2 param set /control_loop elevation_ki 0.0` | Live |
+| control_loop | `ros2 param set /control_loop elevation_kd 0.05` | Live |
+| control_loop | `ros2 param set /control_loop base_kp 10.0` | Live |
+| control_loop | `ros2 param set /control_loop base_ki 0.0` | Live |
+| control_loop | `ros2 param set /control_loop base_kd 0.5` | Live |
+| control_loop | `ros2 param set /control_loop max_base_speed 1.0` | Live |
+| control_loop | `ros2 param set /control_loop aim_tolerance_deg 1.0` | Live |
+| control_loop | `ros2 param set /control_loop target_timeout 0.5` | Live |
+| control_loop | `ros2 param set /control_loop stop_rate 10.0` | Restart |
+| perception | `ros2 param set /perception mode aruco` | Live |
+| perception | `ros2 param set /perception aruco_dictionary DICT_5X5_50` | Live |
+| perception | `ros2 param set /perception marker_size 0.150` | Live |
+| perception | `ros2 param set /perception target_id -1` | Live |
+| perception | `ros2 param set /perception hsv_lower "[0, 120, 70]"` | Live |
+| perception | `ros2 param set /perception hsv_upper "[10, 255, 255]"` | Live |
+| perception | `ros2 param set /perception min_area 200.0` | Live |
+| perception | `ros2 param set /perception object_width 0.10` | Live |
+| perception | `ros2 param set /perception min_confidence 0.3` | Live |
+| perception | `ros2 param set /perception depth_scale 0.001` | Live |
+| perception | `ros2 param set /perception max_depth_age 0.2` | Live |
+| perception | `ros2 param set /perception camera_xyz "[0.05, 0.0, 0.15]"` | Live |
+| perception | `ros2 param set /perception camera_rpy_deg "[0.0, 0.0, 0.0]"` | Live |
+| perception | `ros2 param set /perception publish_debug_image true` | Live |
+| perception | `ros2 param set /perception image_topic /camera/camera/color/image_raw` | Restart |
+| perception | `ros2 param set /perception camera_info_topic /camera/camera/color/camera_info` | Restart |
+| perception | `ros2 param set /perception depth_topic /camera/camera/aligned_depth_to_color/image_raw` | Restart |
+| camera | `ros2 param set /camera/camera rgb_camera.enable_auto_exposure false` | Live |
+| camera | `ros2 param set /camera/camera rgb_camera.exposure 35` | Live |
+| camera | `ros2 param set /camera/camera rgb_camera.gain 128` | Live |
+| camera | `ros2 param set /camera/camera rgb_camera.brightness 30` | Live |
+| camera | `ros2 param set /camera/camera rgb_camera.gamma 400` | Live |
+| serial_bridge | `ros2 param set /serial_bridge port /dev/ttyACM0` | Restart |
+| serial_bridge | `ros2 param set /serial_bridge baud 115200` | Restart |
+| serial_bridge | `ros2 param set /serial_bridge reconnect_period 1.0` | Restart |
+| serial_bridge | `ros2 param set /serial_bridge read_period 0.02` | Restart |
+| web_view | `ros2 param set /web_view max_rate 10.0` | Restart |
+| web_view | `ros2 param set /web_view jpeg_quality 70` | Restart |
+| web_view | `ros2 param set /web_view port 8080` | Restart |
+| web_view | `ros2 param set /web_view image_topic /turret/debug_image` | Restart |
+
+See current values: `ros2 param list /control_loop`, `ros2 param get /control_loop base_kp`,
+`ros2 param dump /control_loop`.
+
 ## Stop
 
 1. **Ctrl+C** in each terminal (Ctrl+] for the monitor).
