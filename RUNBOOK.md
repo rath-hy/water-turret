@@ -94,4 +94,4 @@ Watch any topic from another terminal: `ros2 topic echo /turret/target` or `/tur
 | No lines in the monitor | Baud must be 115200 in the firmware; Arduino resets ~2 s after a port opens |
 | `undefined symbol` / old messages | `rm -rf build install log`, rebuild |
 | A shell can't find a package | `source install/setup.bash` |
-| Tune live | `ros2 param set /control_loop elevation_gain 0.5` |
+| Tune live | `ros2 param set /control_loop base_kd 0.5` (also `elevation_kp/ki/kd`, `base_kp/ki`) |
