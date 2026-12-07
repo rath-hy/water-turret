@@ -33,7 +33,7 @@ control_loop:
     base_kp: 10.0             # TUNE: yaw error (rad) -> base speed
     base_ki: 0.0              # TUNE: only if the base stops short (servo deadband)
     base_kd: 0.0              # TUNE: damping, raise if the base overshoots
-    max_base_speed: 0.5       # -1..1 scale
+    max_base_speed: 1.0      # -1..1 scale
     aim_tolerance_deg: 1.0    # smaller errors count as on target
     target_timeout: 0.5       # s without a target message -> target lost
     stop_rate: 10.0           # Hz, STOP commands while no target
