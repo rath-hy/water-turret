@@ -54,14 +54,14 @@ class SerialBridgeNode(Node):
             self.serial = serial.Serial(p.port, p.baud, timeout=0, write_timeout=0.1)
             self.rx_buffer = b''
             self.get_logger().info(f'connected to {p.port} at {p.baud} baud')
-        except serial.SerialException as e:
+        except (serial.SerialException, OSError) as e:
             self.get_logger().warn(f'cannot open {p.port}: {e}', throttle_duration_sec=10.0)
 
     def disconnect(self, reason):
         self.get_logger().error(f'serial error, reconnecting: {reason}')
         try:
             self.serial.close()
-        except serial.SerialException:
+        except (serial.SerialException, OSError):
             pass
         self.serial = None
 
@@ -82,7 +82,7 @@ class SerialBridgeNode(Node):
             # Don't reconnect: reopening the port resets the Arduino (~2 s freeze).
             self.get_logger().warn('serial write timed out, command dropped',
                                    throttle_duration_sec=2.0)
-        except serial.SerialException as e:
+        except (serial.SerialException, OSError) as e:
             self.disconnect(e)
 
     def read_replies(self):
@@ -90,7 +90,7 @@ class SerialBridgeNode(Node):
             return
         try:
             data = self.serial.read(self.serial.in_waiting or 1)
-        except serial.SerialException as e:
+        except (serial.SerialException, OSError) as e:
             self.disconnect(e)
             return
         if not data:
