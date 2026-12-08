@@ -28,9 +28,8 @@ docker compose -f docker/compose.yaml exec turret bash
 Inside:
 
 ```bash
-colcon build --symlink-install --parallel-workers 2   # nothing else running while building
-source install/setup.bash
-ls /dev/ttyACM* /dev/ttyUSB*                          # find the Arduino's port
+colcon build --symlink-install   # nothing else running while building
+source install/setup.bash                          
 ```
 
 Build error `failed to create symbolic link`? Run `rm -rf build install log` and build again.
