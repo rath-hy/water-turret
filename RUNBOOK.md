@@ -96,6 +96,11 @@ values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
 | control_loop | `ros2 param set /control_loop aim_tolerance_deg 1.0` | Live |
 | control_loop | `ros2 param set /control_loop target_timeout 0.5` | Live |
 | control_loop | `ros2 param set /control_loop stop_rate 10.0` | Restart |
+| control_loop | `ros2 param set /control_loop fire_enabled true` | Live |
+| control_loop | `ros2 param set /control_loop fire_tolerance_deg 2.0` | Live |
+| control_loop | `ros2 param set /control_loop fire_hold_time 0.3` | Live |
+| control_loop | `ros2 param set /control_loop fire_duration_ms 500` | Live |
+| control_loop | `ros2 param set /control_loop fire_cooldown 2.0` | Live |
 | perception | `ros2 param set /perception mode aruco` | Live |
 | perception | `ros2 param set /perception aruco_dictionary DICT_5X5_50` | Live |
 | perception | `ros2 param set /perception marker_size 0.150` | Live |

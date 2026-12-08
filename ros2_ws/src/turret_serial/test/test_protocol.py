@@ -1,4 +1,4 @@
-from turret_serial.protocol import format_command
+from turret_serial.protocol import format_command, format_fire
 
 
 def test_format():
@@ -13,3 +13,7 @@ def test_one_line_ascii():
     line = format_command(-12.345, 1.0)
     assert line.endswith(b'\n') and line.count(b'\n') == 1
     line.decode('ascii')
+
+
+def test_fire():
+    assert format_fire(500) == b'F 500\n'

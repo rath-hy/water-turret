@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from turret_control.aiming import PID, AngleError, angle_error, compute_command
+from turret_control.aiming import PID, AngleError, FireGate, angle_error, compute_command
 
 TOLERANCE = math.radians(1.0)
 DT = 1 / 15
@@ -75,3 +75,38 @@ def test_pid_anti_windup_while_saturated():
     for _ in range(100):
         assert pid.update(1.0, 0.1) <= 0.5
     assert pid.integral < 1.0  # didn't wind up to 10
+
+
+ON = AngleError(yaw=0.0, pitch=0.0)
+OFF = AngleError(yaw=math.radians(10), pitch=0.0)
+FIRE_ARGS = dict(tolerance_rad=math.radians(2.0), hold_time=0.3, cooldown=2.0)
+
+
+def test_fire_waits_for_hold_time():
+    gate = FireGate()
+    assert not gate.update(ON, 0.0, **FIRE_ARGS)
+    assert not gate.update(ON, 0.2, **FIRE_ARGS)
+    assert gate.update(ON, 0.3, **FIRE_ARGS)
+
+
+def test_fire_needs_continuous_on_target():
+    gate = FireGate()
+    gate.update(ON, 0.0, **FIRE_ARGS)
+    gate.update(OFF, 0.2, **FIRE_ARGS)       # swung off: timer restarts
+    assert not gate.update(ON, 0.3, **FIRE_ARGS)
+    assert gate.update(ON, 0.6, **FIRE_ARGS)
+
+
+def test_fire_cooldown():
+    gate = FireGate()
+    gate.update(ON, 0.0, **FIRE_ARGS)
+    assert gate.update(ON, 0.3, **FIRE_ARGS)
+    assert not gate.update(ON, 1.0, **FIRE_ARGS)
+    assert gate.update(ON, 2.4, **FIRE_ARGS)
+
+
+def test_fire_reset_restarts_hold():
+    gate = FireGate()
+    gate.update(ON, 0.0, **FIRE_ARGS)
+    gate.reset()
+    assert not gate.update(ON, 0.3, **FIRE_ARGS)

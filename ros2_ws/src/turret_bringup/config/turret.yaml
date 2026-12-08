@@ -37,6 +37,12 @@ control_loop:
     aim_tolerance_deg: 1.0    # smaller errors count as on target
     target_timeout: 0.5       # s without a target message -> target lost
     stop_rate: 10.0           # Hz, STOP commands while no target
+    # Shooting (valve only). Arm live: ros2 param set /control_loop fire_enabled true
+    fire_enabled: false       # master switch: never shoots while false
+    fire_tolerance_deg: 2.0   # TUNE: yaw and pitch error must both be under this
+    fire_hold_time: 0.3       # TUNE: s on target before shooting
+    fire_duration_ms: 500     # TUNE: valve open time per shot (Arduino caps at 1000)
+    fire_cooldown: 2.0        # TUNE: s between shots
 
 serial_bridge:
   ros__parameters:

@@ -21,7 +21,7 @@ from rclpy.node import Node
 from turret_common import topics
 from turret_common.node_utils import Params, run_node
 from turret_interfaces.msg import TurretCommand
-from turret_serial.protocol import format_command
+from turret_serial.protocol import format_command, format_fire
 
 DEFAULTS = {
     'port': '/dev/ttyACM0',     # '' = dry run, only log
@@ -67,8 +67,11 @@ class SerialBridgeNode(Node):
 
     def on_command(self, msg: TurretCommand):
         line = format_command(msg.delta_elevation_deg, msg.base_speed)
+        if msg.fire_ms > 0:
+            line += format_fire(msg.fire_ms)
         if not self.params.values.port:
-            self.get_logger().info(f'dry run: {line.decode().strip()}')
+            for part in line.decode().splitlines():
+                self.get_logger().info(f'dry run: {part}')
             return
         if self.serial is None:
             return  # not connected; the timer keeps retrying

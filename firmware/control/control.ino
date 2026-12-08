@@ -2,19 +2,28 @@
 // Protocol (ros2_ws/src/turret_serial/turret_serial/protocol.py), 115200 baud:
 //
 //     C <delta_elevation_deg> <base_speed>\n        e.g.  C 2.50 -0.300
+//     F <ms>\n                                      e.g.  F 500
 //
 // delta_elevation_deg: added to the current pitch angle (+ = up), clamped to limits.
 // base_speed: -1.0 (full right) .. 1.0 (full left), 0 = stop. Continuous yaw servo.
-// Watchdog: no valid line for WATCHDOG_MS -> yaw stops (pitch holds).
+// F <ms>: shoot = open the valve for <ms> (capped at MAX_SHOT_MS), then close it.
+//     Timed here with millis(), so aiming keeps running during the shot and the valve
+//     closes even if the Pi stops talking. An F during a shot is ignored.
+// Watchdog: no valid line for WATCHDOG_MS -> yaw stops (pitch holds), valve closes.
 //
-// Test by hand: Serial Monitor at 115200, line ending "Newline", type "C 5 0.5".
-// Pump and valve are not used here.
+// Test by hand: Serial Monitor at 115200, line ending "Newline", type "C 5 0.5" or "F 300".
+// Air pump: runs for PUMP_STARTUP_MS after boot to pressurize, then stays off.
+//     Non-blocking, so commands work meanwhile. Note: the Arduino reboots every
+//     time the Pi opens the serial port, so starting the bridge runs it again.
 
 #include <Servo.h>
 
 // Pins
 const int PITCH_PIN = 6;
 const int YAW_PIN = 10;
+const int PUMP_IN1 = 2;   // air pump: IN1 HIGH + IN2 LOW = on
+const int PUMP_IN2 = 3;
+const int VALVE_PIN = 4;  // HIGH = open
 
 // Pitch (180 servo), degrees
 const float PITCH_START = 115;   // horizontal
@@ -28,6 +37,8 @@ const int YAW_RANGE = 100;       // us from stop to full speed (1360 = left, 156
 const long BAUD = 115200;
 const unsigned long WATCHDOG_MS = 500;
 const byte LINE_MAX = 32;
+const unsigned long MAX_SHOT_MS = 1000;  // longest valve opening allowed
+const unsigned long PUMP_STARTUP_MS = 30000;  // pump run time after boot
 
 Servo pitchServo;
 Servo yawServo;
@@ -36,16 +47,34 @@ float pitch = PITCH_START;
 unsigned long lastCommandMs = 0;
 bool stopped = true;
 
+bool pumping = false;
+bool shooting = false;
+unsigned long shotStartMs = 0;
+unsigned long shotMs = 0;
+
 char line[LINE_MAX];
 byte len = 0;
 
 void setup() {
+  pinMode(PUMP_IN1, OUTPUT);
+  pinMode(PUMP_IN2, OUTPUT);
+  pinMode(VALVE_PIN, OUTPUT);
+  digitalWrite(PUMP_IN1, LOW);
+  digitalWrite(PUMP_IN2, LOW);
+  digitalWrite(VALVE_PIN, LOW);
+
   Serial.begin(BAUD);
   yawServo.attach(YAW_PIN);
   yawServo.writeMicroseconds(YAW_STOP);
   pitchServo.attach(PITCH_PIN);
   pitchServo.write(round(pitch));
   Serial.println(F("control ready"));
+
+  // Pressurize: pump on now, loop() turns it off after PUMP_STARTUP_MS.
+  digitalWrite(PUMP_IN1, HIGH);
+  digitalWrite(PUMP_IN2, LOW);
+  pumping = true;
+  Serial.println(F("PUMP on"));
 }
 
 void loop() {
@@ -64,17 +93,55 @@ void loop() {
     }
   }
 
-  // Watchdog: the Pi stopped talking, stop spinning.
+  // End of startup pressurizing.
+  if (pumping && millis() >= PUMP_STARTUP_MS) {
+    digitalWrite(PUMP_IN1, LOW);
+    digitalWrite(PUMP_IN2, LOW);
+    pumping = false;
+    Serial.println(F("PUMP off"));
+  }
+
+  // End of shot.
+  if (shooting && millis() - shotStartMs >= shotMs) {
+    closeValve();
+    Serial.println(F("SHOT done"));
+  }
+
+  // Watchdog: the Pi stopped talking, stop spinning and stop shooting.
   if (!stopped && millis() - lastCommandMs > WATCHDOG_MS) {
     yawServo.writeMicroseconds(YAW_STOP);
     stopped = true;
+    if (shooting) closeValve();
     Serial.println(F("WATCHDOG stop"));
   }
+}
+
+void closeValve() {
+  digitalWrite(VALVE_PIN, LOW);
+  shooting = false;
+}
+
+void handleFire(char *p) {
+  char *end;
+  long ms = strtol(p, &end, 10);
+  if (end == p || ms <= 0) { Serial.println(F("ERR bad shot ms")); return; }
+  if (shooting) { Serial.println(F("SHOT busy")); return; }
+  shotMs = min((unsigned long)ms, MAX_SHOT_MS);
+  shotStartMs = millis();
+  shooting = true;
+  digitalWrite(VALVE_PIN, HIGH);
+  Serial.print(F("SHOT "));
+  Serial.println(shotMs);
 }
 
 void handleLine(char *s) {
   Serial.print(F("IN "));
   Serial.println(s);
+
+  if (s[0] == 'F' && s[1] == ' ') {
+    handleFire(s + 2);
+    return;
+  }
 
   // Arduino's sscanf has no %f, so parse with strtod.
   if (s[0] != 'C' || s[1] != ' ') {

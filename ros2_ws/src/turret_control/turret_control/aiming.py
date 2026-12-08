@@ -98,3 +98,39 @@ class PID:
         else:
             self.integral = new_integral
         return output
+
+
+class FireGate:
+    """Decides when to shoot. Plain Python, no ROS.
+
+        gate = FireGate()
+        if gate.update(error, now, tolerance_rad, hold_time, cooldown):
+            shoot()
+        gate.reset()          # when the target is lost
+
+    Fires when both yaw and pitch errors have stayed under tolerance_rad for
+    hold_time seconds (so it doesn't shoot while swinging past the target) and at
+    least cooldown seconds have passed since the last shot. `now` is in seconds.
+    """
+
+    def __init__(self):
+        self.last_shot = None
+        self.reset()
+
+    def reset(self):
+        """Forget the on-target timer (the cooldown is kept)."""
+        self.on_target_since = None
+
+    def update(self, error: AngleError, now: float, tolerance_rad: float,
+               hold_time: float, cooldown: float) -> bool:
+        if abs(error.yaw) > tolerance_rad or abs(error.pitch) > tolerance_rad:
+            self.on_target_since = None
+            return False
+        if self.on_target_since is None:
+            self.on_target_since = now
+        if now - self.on_target_since < hold_time:
+            return False
+        if self.last_shot is not None and now - self.last_shot < cooldown:
+            return False
+        self.last_shot = now
+        return True

@@ -9,3 +9,7 @@ float32 delta_elevation_deg
 
 # Base rotation speed, -1.0 (full right) to 1.0 (full left). 0.0 = stop.
 float32 base_speed
+
+# Shoot: open the valve for this many milliseconds. 0 = don't shoot.
+# The Arduino times the shot itself and caps it (MAX_SHOT_MS in control.ino).
+uint32 fire_ms
