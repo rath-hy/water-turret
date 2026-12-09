@@ -109,7 +109,7 @@ values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
 | control_loop | `ros2 param set /control_loop patrol_enabled false` | Live |
 | control_loop | `ros2 param set /control_loop scan_speed 0.3` | Live |
 | control_loop | `ros2 param set /control_loop scan_pass_time 8.0` | Live |
-| control_loop | `ros2 param set /control_loop scan_reverse true` | Live |
+| control_loop | `ros2 param set /control_loop scan_reverse false` | Live |
 | control_loop | `ros2 param set /control_loop scan_elevations_deg "[0.0, 20.0]"` | Live |
 | control_loop | `ros2 param set /control_loop scan_max_elevation_step_deg 2.0` | Live |
 | control_loop | `ros2 param set /control_loop scan_start_delay 5.0` | Live |
@@ -192,8 +192,8 @@ sudo usermod -aG dialout $USER   # log out and back in (check with `groups`)
 ## Patrol (scan for a target)
 
 With no target in view for `target_timeout` + `scan_start_delay` seconds, the control
-loop scans: the base turns one pass at a time, reversing after each pass, and the gun
-steps through `scan_elevations_deg` (one angle per pass). It logs
+loop scans: the base spins one full turn per pass, and the gun steps through
+`scan_elevations_deg` (one angle per turn). It logs
 `scanning: pass N, turning left, gun to +20 deg`. Seeing a tag ends the scan.
 
 1. Pick `scan_speed`: the slowest speed that turns the base smoothly. Too fast blurs

@@ -9,7 +9,7 @@ parameters and apply live, e.g.
 If no target arrives for `target_timeout` seconds, the target is "lost", the PIDs
 are reset, and it sends a command at `stop_rate` Hz (which also keeps the Arduino's
 watchdog fed): with patrol_enabled it scans for a target (scan.py: the base turns
-one pass at a time, back and forth, and the gun steps through scan_elevations_deg),
+one full turn per pass, and the gun steps through scan_elevations_deg),
 otherwise STOP. Patrol on/off live:
     ros2 param set /control_loop patrol_enabled false
 
@@ -69,7 +69,7 @@ DEFAULTS = {
     'patrol_enabled': True,     # False = hold still (STOP) while no target
     'scan_speed': 0.3,          # base speed while scanning, 0..1
     'scan_pass_time': 8.0,      # s per pass; set to the time of one full turn at scan_speed
-    'scan_reverse': True,       # turn back after each pass so the tube/cables don't wind up
+    'scan_reverse': False,      # True = turn back after each pass (if cables could wind up)
     'scan_elevations_deg': [0.0, 20.0],  # gun angle above level for each pass, repeating
     'scan_max_elevation_step_deg': 2.0,  # largest elevation change per command while scanning
     'scan_start_delay': 5.0,    # s to hold still after losing a target before scanning

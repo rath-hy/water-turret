@@ -112,7 +112,7 @@ ul{padding-left:20px;margin:8px 0}
 <div class="cmd"><pre>ros2 param set /control_loop fire_enabled false</pre><button type="button">Copy</button></div>
 
 <h2 id="patrol"><span class="n">5b</span>Patrol</h2>
-<p class="why">With no tag in view for about 5.5 s, the turret scans: the base turns one pass at a time, back and forth, and the gun alternates between level and 20° up. T2 logs <code>scanning: pass N…</code>. Seeing a tag ends the scan.</p>
+<p class="why">With no tag in view for about 5.5 s, the turret scans: the base spins all the way around, and after each full turn the gun switches between level and 20° up. T2 logs <code>scanning: pass N…</code>. Seeing a tag ends the scan.</p>
 <p class="where">Off while you work on the turret / back on</p>
 <div class="cmd"><pre>ros2 param set /control_loop patrol_enabled false</pre><button type="button">Copy</button></div>
 <div class="cmd"><pre>ros2 param set /control_loop patrol_enabled true</pre><button type="button">Copy</button></div>

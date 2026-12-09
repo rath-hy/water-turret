@@ -53,13 +53,13 @@ control_loop:
     # [0.03, 0.0, 0.03], but launch_speed 9.5 was tuned with no offset, so the offset is
     # already absorbed in it. Set both together if you retune.
     nozzle_offset: [0.0, 0.0, 0.0]
-    # Patrol: while no target is in view, the base turns one pass at a time (back and
-    # forth so the tube/cables don't wind up) and the gun steps through the elevations.
+    # Patrol: while no target is in view, the base spins (it turns 360 deg freely), one
+    # full turn per pass, and the gun moves to the next elevation after each turn.
     # Off live: ros2 param set /control_loop patrol_enabled false
     patrol_enabled: true
     scan_speed: 0.3           # TUNE: base speed while scanning (too fast blurs the camera, too slow may not move)
     scan_pass_time: 8.0       # MEASURE: s for one full turn at scan_speed (time it), so each pass covers 360 deg
-    scan_reverse: true        # false = keep spinning one way (only if nothing can wind up)
+    scan_reverse: false       # true = turn back after each pass (only if cables could wind up)
     scan_elevations_deg: [0.0, 20.0]  # gun angle above level per pass; camera sees ~42 deg tall
     scan_max_elevation_step_deg: 2.0  # largest elevation change per command while scanning
     scan_start_delay: 5.0     # s to hold still after losing a target before scanning

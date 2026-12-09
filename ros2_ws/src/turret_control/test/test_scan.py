@@ -65,3 +65,12 @@ def test_reset_restarts_from_the_first_pass():
     assert s.step(10.0, CFG, 0.0).base_speed < 0   # pass 1
     s.reset(10.0)
     assert s.step(12.0, CFG, 0.0).base_speed > 0   # fresh pass 0
+
+
+def test_default_spins_one_way_and_still_changes_elevation():
+    cfg = ScanConfig(pass_time=8.0, start_delay=0.0)  # defaults otherwise
+    s = Scanner()
+    s.reset(0.0)
+    passes = [s.step(t, cfg, 0.0) for t in (4.0, 12.0, 20.0)]
+    assert all(c.base_speed > 0 for c in passes)
+    assert passes[1].delta_elevation_deg > 0   # second turn: gun goes up to +20
