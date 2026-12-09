@@ -101,6 +101,10 @@ values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
 | control_loop | `ros2 param set /control_loop fire_hold_time 0.3` | Live |
 | control_loop | `ros2 param set /control_loop fire_duration_ms 500` | Live |
 | control_loop | `ros2 param set /control_loop fire_cooldown 2.0` | Live |
+| control_loop | `ros2 param set /control_loop ballistics_enabled true` | Live |
+| control_loop | `ros2 param set /control_loop launch_speed 8.0` | Live |
+| control_loop | `ros2 param set /control_loop gravity 9.81` | Live |
+| control_loop | `ros2 param set /control_loop elevation_timeout 0.5` | Live |
 | perception | `ros2 param set /perception mode aruco` | Live |
 | perception | `ros2 param set /perception aruco_dictionary DICT_5X5_50` | Live |
 | perception | `ros2 param set /perception marker_size 0.150` | Live |
@@ -112,7 +116,7 @@ values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
 | perception | `ros2 param set /perception min_confidence 0.3` | Live |
 | perception | `ros2 param set /perception depth_scale 0.001` | Live |
 | perception | `ros2 param set /perception max_depth_age 0.2` | Live |
-| perception | `ros2 param set /perception camera_xyz "[0.05, 0.0, 0.15]"` | Live |
+| perception | `ros2 param set /perception camera_xyz "[0.0, 0.0, 0.0]"` | Live |
 | perception | `ros2 param set /perception camera_rpy_deg "[0.0, 0.0, 0.0]"` | Live |
 | perception | `ros2 param set /perception publish_debug_image true` | Live |
 | perception | `ros2 param set /perception image_topic /camera/camera/color/image_raw` | Restart |
@@ -127,6 +131,7 @@ values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
 | serial_bridge | `ros2 param set /serial_bridge baud 115200` | Restart |
 | serial_bridge | `ros2 param set /serial_bridge reconnect_period 1.0` | Restart |
 | serial_bridge | `ros2 param set /serial_bridge read_period 0.02` | Restart |
+| serial_bridge | `ros2 param set /serial_bridge level_pitch_deg 115.0` | Live |
 | web_view | `ros2 param set /web_view max_rate 10.0` | Restart |
 | web_view | `ros2 param set /web_view jpeg_quality 70` | Restart |
 | web_view | `ros2 param set /web_view port 8080` | Restart |
@@ -137,6 +142,25 @@ Run the air pump (service, not a parameter; `duration_ms: 0` stops it):
 
 See current values: `ros2 param list /control_loop`, `ros2 param get /control_loop base_kp`,
 `ros2 param dump /control_loop`.
+
+## Calibrate launch speed (projectile motion)
+
+The gun aims above the target by a lead angle computed from the distance, the gun's tilt
+(`/turret/elevation`) and `launch_speed`. Find `launch_speed` by test shots:
+
+1. Run steps 1-5. Check `level_pitch_deg`: with the gun level, the Arduino's
+   `OK pitch=` value should equal it (115 by default).
+2. Tag at a known distance (start at 2 m), roughly level with the nozzle.
+3. `ros2 param set /control_loop ballistics_enabled true`. The control loop logs
+   `shot: distance ... lead ... v ...` every second. Check the distance is right.
+4. `ros2 param set /control_loop fire_enabled true`. It fires once on target.
+5. **Overshoot = launch_speed too low, raise it. Undershoot = too high, lower it.**
+   Change it live, e.g. `ros2 param set /control_loop launch_speed 6.5`. Fire ~3 shots
+   per value and go by the average.
+6. Confirm at 1 m and 3 m with the same value, then copy it into `turret.yaml`.
+
+`target out of range` in the log: launch_speed is too low for that distance, raise it.
+`no fresh /turret/elevation`: the serial bridge isn't running (or isn't connected).
 
 ## Stop
 

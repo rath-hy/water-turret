@@ -14,16 +14,25 @@ Shooting: when fire_enabled is true and FireGate says the gun has been on target
 long enough, the command carries fire_ms and the Arduino opens the valve.
     ros2 param set /control_loop fire_enabled true
 
+Projectile motion: when ballistics_enabled is true, the gun aims above the target so
+the water's drop lands it on the target (aiming.ballistic_error). It needs the gun's
+tilt from /turret/elevation (published by serial_bridge) and the measured launch_speed.
+Without a fresh elevation, or if the target is out of range at launch_speed, it
+aims straight at the target and does not fire. Calibrate launch_speed live:
+    ros2 param set /control_loop launch_speed 6.5
+
     ros2 run turret_control control_loop_node
 """
 
 import math
 
 from rclpy.node import Node
+from std_msgs.msg import Float32
 
 from turret_common import topics
 from turret_common.node_utils import Params, run_node
-from turret_control.aiming import PID, STOP, FireGate, angle_error, compute_command
+from turret_control.aiming import (PID, STOP, FireGate, angle_error, ballistic_error,
+                                   compute_command)
 from turret_interfaces.msg import TargetLocation, TurretCommand
 
 # defaults, change turret.yaml!!!
@@ -46,6 +55,11 @@ DEFAULTS = {
     'fire_hold_time': 0.3,      # s on target before shooting
     'fire_duration_ms': 20,    # valve open time per shot
     'fire_cooldown': 2.0,       # s between shots
+    # Projectile motion
+    'ballistics_enabled': False,  # False = aim straight at the target
+    'launch_speed': 8.0,        # m/s, MEASURE by test shots (RUNBOOK.md)
+    'gravity': 9.81,            # m/s^2
+    'elevation_timeout': 0.5,   # s: older /turret/elevation readings count as missing
 }
 
 
@@ -60,10 +74,13 @@ class ControlLoopNode(Node):
         self.elevation_pid = PID(kp=0.0)
         self.base_pid = PID(kp=0.0)
         self.fire_gate = FireGate()
+        self.elevation_deg = None   # gun tilt above level, from serial_bridge
+        self.elevation_time = None
         self._apply_gains()
 
         self.command_pub = self.create_publisher(TurretCommand, topics.COMMAND, 10)
         self.create_subscription(TargetLocation, topics.TARGET, self.on_target, 10)
+        self.create_subscription(Float32, topics.ELEVATION, self.on_elevation, 10)
         self.create_timer(1.0 / self.params.values.stop_rate, self.on_timer)
         self.get_logger().info(f'{topics.TARGET} -> {topics.COMMAND}')
 
@@ -90,16 +107,49 @@ class ControlLoopNode(Node):
         self.last_stamp = stamp
 
         error = angle_error(msg.position.x, msg.position.y, msg.position.z)
+        can_fire = True
+        if p.ballistics_enabled:
+            error, can_fire = self._ballistic_error(msg, error)
         command = compute_command(error, self.elevation_pid, self.base_pid, dt,
                                   math.radians(p.aim_tolerance_deg))
 
         fire_ms = 0
-        if p.fire_enabled and self.fire_gate.update(
+        if p.fire_enabled and can_fire and self.fire_gate.update(
                 error, stamp, math.radians(p.fire_tolerance_deg),
                 p.fire_hold_time, p.fire_cooldown):
             fire_ms = p.fire_duration_ms
-            self.get_logger().info(f'FIRE {fire_ms} ms')
+            extra = f' at launch_speed {p.launch_speed} m/s' if p.ballistics_enabled else ''
+            self.get_logger().info(f'FIRE {fire_ms} ms{extra}')
         self._publish(command, fire_ms)
+
+    def on_elevation(self, msg: Float32):
+        self.elevation_deg = msg.data
+        self.elevation_time = self.get_clock().now()
+
+    def _ballistic_error(self, msg, line_of_sight):
+        """(error, can_fire): aim above the target so the water lands on it.
+
+        Falls back to the line of sight, and blocks firing, when the gun's tilt is
+        unknown or the target is out of range at launch_speed.
+        """
+        p = self.params.values
+        log = self.get_logger()
+        if self.elevation_time is None or \
+                (self.get_clock().now() - self.elevation_time).nanoseconds * 1e-9 > p.elevation_timeout:
+            log.warn(f'no fresh {topics.ELEVATION} (is serial_bridge running?): '
+                     'aiming straight at the target, not firing', throttle_duration_sec=2.0)
+            return line_of_sight, False
+        shot = ballistic_error(msg.position.x, msg.position.y, msg.position.z,
+                               math.radians(self.elevation_deg), p.launch_speed, p.gravity)
+        if shot is None:
+            log.warn(f'target out of range at launch_speed {p.launch_speed} m/s: '
+                     'aiming straight at it, not firing', throttle_duration_sec=2.0)
+            return line_of_sight, False
+        log.info(f'shot: distance {shot.distance:.2f} m, height {shot.height:+.2f} m, '
+                 f'gun {self.elevation_deg:+.1f} deg, launch {math.degrees(shot.launch_angle):+.1f} deg, '
+                 f'lead {math.degrees(shot.lead):+.1f} deg, v {p.launch_speed} m/s',
+                 throttle_duration_sec=1.0)
+        return shot.error, True
 
     def on_timer(self):
         if self.target_found:

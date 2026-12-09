@@ -20,7 +20,7 @@ perception:
     min_area: 200.0
     object_width: 0.10        # MEASURE: color target width, m (only used without depth)
     min_confidence: 0.3
-    camera_xyz: [0.05, 0.0, 0.15]       # MEASURE: camera position on the turret (calibration tool removed)
+    camera_xyz: [0.0, 0.0, 0.0]         # camera rides on the gun tip, so no offset (matches camera_test.launch.py)
     camera_rpy_deg: [0.0, 0.0, 0.0]     # MEASURE: camera position on the turret (calibration tool removed)
     publish_debug_image: true
 
@@ -43,9 +43,16 @@ control_loop:
     fire_hold_time: 0.3       # TUNE: s on target before shooting
     fire_duration_ms: 500     # TUNE: valve open time per shot (Arduino caps at 1000)
     fire_cooldown: 2.0        # TUNE: s between shots
+    # Projectile motion: aim above the target so the water's drop lands on it.
+    # Turn on live: ros2 param set /control_loop ballistics_enabled true
+    ballistics_enabled: false # false = aim straight at the target
+    launch_speed: 8.0         # MEASURE: m/s, by test shots (RUNBOOK.md, "Calibrate launch speed")
+    gravity: 9.81             # m/s^2
+    elevation_timeout: 0.5    # s: older /turret/elevation readings count as missing (no firing)
 
 serial_bridge:
   ros__parameters:
     port: /dev/ttyACM0        # Arduino Uno; '' = dry run (only log)
     baud: 115200
     reconnect_period: 1.0     # s between attempts to open the port
+    level_pitch_deg: 115.0    # MEASURE: pitch servo angle with the gun level (PITCH_START in control.ino)
