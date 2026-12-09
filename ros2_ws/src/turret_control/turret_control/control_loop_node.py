@@ -38,14 +38,14 @@ from turret_interfaces.msg import TargetLocation, TurretCommand
 # defaults, change turret.yaml!!!
 DEFAULTS = {
     # Elevation PID: pitch error (deg) -> delta elevation (deg) per command
-    'elevation_kp': 0.3,
-    'elevation_ki': 0.0,
+    'elevation_kp': 0.6,
+    'elevation_ki': 0.4,
     'elevation_kd': 0.0,
     # Base PID: yaw error (rad) -> base speed (-1..1)
-    'base_kp': 1.0,
+    'base_kp': 2.5,
     'base_ki': 0.0,
-    'base_kd': 0.0,
-    'max_base_speed': 0.5,      # -1..1 scale
+    'base_kd': 1.0,
+    'max_base_speed': 1.0,      # -1..1 scale
     'aim_tolerance_deg': 1.0,   # smaller errors count as on target
     'target_timeout': 0.5,      # s without a target message -> target lost
     'stop_rate': 10.0,          # Hz, STOP commands while no target
@@ -53,7 +53,7 @@ DEFAULTS = {
     'fire_enabled': False,      # master switch: never shoots while false
     'fire_tolerance_deg': 2.0,  # yaw and pitch error must both be under this
     'fire_hold_time': 0.3,      # s on target before shooting
-    'fire_duration_ms': 20,    # valve open time per shot
+    'fire_duration_ms': 20,     # valve open time per shot
     'fire_cooldown': 2.0,       # s between shots
     # Projectile motion
     'ballistics_enabled': False,  # False = aim straight at the target

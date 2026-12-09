@@ -99,7 +99,7 @@ values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
 | control_loop | `ros2 param set /control_loop fire_enabled true` | Live |
 | control_loop | `ros2 param set /control_loop fire_tolerance_deg 2.0` | Live |
 | control_loop | `ros2 param set /control_loop fire_hold_time 0.3` | Live |
-| control_loop | `ros2 param set /control_loop fire_duration_ms 500` | Live |
+| control_loop | `ros2 param set /control_loop fire_duration_ms 20` | Live |
 | control_loop | `ros2 param set /control_loop fire_cooldown 2.0` | Live |
 | control_loop | `ros2 param set /control_loop ballistics_enabled true` | Live |
 | control_loop | `ros2 param set /control_loop launch_speed 8.0` | Live |
