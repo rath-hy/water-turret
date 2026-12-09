@@ -47,7 +47,7 @@ DEFAULTS = {
     'elevation_kd': 0.0,
     # Base PID: yaw error (rad) -> base speed (-1..1)
     'base_kp': 2.5,
-    'base_ki': 0.0,
+    'base_ki': 1.0,
     'base_kd': 1.0,
     'max_base_speed': 1.0,      # -1..1 scale
     'aim_tolerance_deg': 1.0,   # smaller errors count as on target

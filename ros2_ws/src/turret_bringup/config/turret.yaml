@@ -31,7 +31,7 @@ control_loop:
     elevation_ki: 0.0         # tuned 2026-12-09: 0.4 made the gun drift on target (the Arduino already sums the deltas)
     elevation_kd: 0.0         # TUNE: damping, raise if pitch overshoots
     base_kp: 2.5              # TUNE: yaw error (rad) -> base speed
-    base_ki: 0.0              # TUNE: only if the base stops short (servo deadband)
+    base_ki: 1.0              # tuned 2026-12-09: pushes the base out of its dead zone so it doesn't stall just off target
     base_kd: 1.0              # TUNE: damping, raise if the base overshoots
     max_base_speed: 1.0       # -1..1 scale
     aim_tolerance_deg: 1.0    # smaller errors count as on target
