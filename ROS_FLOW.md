@@ -78,6 +78,9 @@ flowchart TB
   while a target is seen, so "target found" = a message arrived within a timeout.
   - **angle error estimation()**: from the target position in the camera frame,
     horizontal error = `atan2(y, x)`, vertical error = `atan2(z, hypot(x, y))`.
+  - **patrol (scan.py)**: while no target is seen, it scans instead of stopping: the base
+    turns one pass at a time (reversing each pass) and the gun steps through a list of
+    elevations, until a tag shows up.
 - **`/turret/command`**: `TurretCommand`, a *relative* command: Δ elevation angle + base speed.
   Send only a fraction of the error per cycle (gain < 1) so the gun doesn't overshoot
   while the servo is still moving.

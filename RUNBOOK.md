@@ -106,6 +106,13 @@ values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
 | control_loop | `ros2 param set /control_loop gravity 9.81` | Live |
 | control_loop | `ros2 param set /control_loop elevation_timeout 0.5` | Live |
 | control_loop | `ros2 param set /control_loop nozzle_offset "[0.03, 0.0, 0.03]"` | Live |
+| control_loop | `ros2 param set /control_loop patrol_enabled false` | Live |
+| control_loop | `ros2 param set /control_loop scan_speed 0.3` | Live |
+| control_loop | `ros2 param set /control_loop scan_pass_time 8.0` | Live |
+| control_loop | `ros2 param set /control_loop scan_reverse true` | Live |
+| control_loop | `ros2 param set /control_loop scan_elevations_deg "[0.0, 20.0]"` | Live |
+| control_loop | `ros2 param set /control_loop scan_max_elevation_step_deg 2.0` | Live |
+| control_loop | `ros2 param set /control_loop scan_start_delay 5.0` | Live |
 | perception | `ros2 param set /perception mode aruco` | Live |
 | perception | `ros2 param set /perception aruco_dictionary DICT_5X5_50` | Live |
 | perception | `ros2 param set /perception marker_size 0.150` | Live |
@@ -181,6 +188,19 @@ arduino-cli core update-index && arduino-cli core install arduino:avr
 arduino-cli lib install Servo
 sudo usermod -aG dialout $USER   # log out and back in (check with `groups`)
 ```
+
+## Patrol (scan for a target)
+
+With no target in view for `target_timeout` + `scan_start_delay` seconds, the control
+loop scans: the base turns one pass at a time, reversing after each pass, and the gun
+steps through `scan_elevations_deg` (one angle per pass). It logs
+`scanning: pass N, turning left, gun to +20 deg`. Seeing a tag ends the scan.
+
+1. Pick `scan_speed`: the slowest speed that turns the base smoothly. Too fast blurs
+   the camera and it scans past tags.
+2. Time one full turn at that speed and set `scan_pass_time` to it, so each pass covers
+   360 deg. Shorter = it only sweeps part of the circle.
+3. Turn it off while working on the turret: `ros2 param set /control_loop patrol_enabled false`.
 
 ## Stop
 

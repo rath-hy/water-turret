@@ -6,9 +6,12 @@ parameters and apply live, e.g.
 
     ros2 param set /control_loop base_kd 0.5
 
-If no target arrives for `target_timeout` seconds, the target is "lost" and
-it publishes STOP at `stop_rate` Hz, so the base stops and the Arduino's watchdog
-stays fed, and the PIDs are reset.
+If no target arrives for `target_timeout` seconds, the target is "lost", the PIDs
+are reset, and it sends a command at `stop_rate` Hz (which also keeps the Arduino's
+watchdog fed): with patrol_enabled it scans for a target (scan.py: the base turns
+one pass at a time, back and forth, and the gun steps through scan_elevations_deg),
+otherwise STOP. Patrol on/off live:
+    ros2 param set /control_loop patrol_enabled false
 
 Shooting: when fire_enabled is true and FireGate says the gun has been on target
 long enough, the command carries fire_ms and the Arduino opens the valve.
@@ -33,6 +36,7 @@ from turret_common import topics
 from turret_common.node_utils import Params, run_node
 from turret_control.aiming import (PID, STOP, FireGate, angle_error, ballistic_error,
                                    compute_command)
+from turret_control.scan import ScanConfig, Scanner
 from turret_interfaces.msg import TargetLocation, TurretCommand
 
 # defaults, change turret.yaml!!!
@@ -54,13 +58,21 @@ DEFAULTS = {
     'fire_tolerance_deg': 2.0,  # yaw and pitch error must both be under this
     'fire_hold_time': 0.1,      # s on target before shooting
     'fire_duration_ms': 50,     # valve open time per shot
-    'fire_cooldown': 10.0,      # s between shots
+    'fire_cooldown': 7.0,       # s between shots
     # Projectile motion
     'ballistics_enabled': True,   # False = aim straight at the target
     'launch_speed': 9.5,        # m/s, measured by test shots (RUNBOOK.md)
     'gravity': 9.81,            # m/s^2
     'elevation_timeout': 0.5,   # s: older /turret/elevation readings count as missing
     'nozzle_offset': [0.0, 0.0, 0.0],  # m, nozzle tip relative to the camera: forward, left, up
+    # Patrol: scan for a target while none is in view (scan.py)
+    'patrol_enabled': True,     # False = hold still (STOP) while no target
+    'scan_speed': 0.3,          # base speed while scanning, 0..1
+    'scan_pass_time': 8.0,      # s per pass; set to the time of one full turn at scan_speed
+    'scan_reverse': True,       # turn back after each pass so the tube/cables don't wind up
+    'scan_elevations_deg': [0.0, 20.0],  # gun angle above level for each pass, repeating
+    'scan_max_elevation_step_deg': 2.0,  # largest elevation change per command while scanning
+    'scan_start_delay': 5.0,    # s to hold still after losing a target before scanning
 }
 
 
@@ -77,6 +89,9 @@ class ControlLoopNode(Node):
         self.fire_gate = FireGate()
         self.elevation_deg = None   # gun tilt above level, from serial_bridge
         self.elevation_time = None
+        self.scanner = Scanner()
+        self.scanner.reset(self._now())
+        self.scan_pass = None       # last pass logged, so each new pass is logged once
         self._apply_gains()
 
         self.command_pub = self.create_publisher(TurretCommand, topics.COMMAND, 10)
@@ -135,8 +150,7 @@ class ControlLoopNode(Node):
         """
         p = self.params.values
         log = self.get_logger()
-        if self.elevation_time is None or \
-                (self.get_clock().now() - self.elevation_time).nanoseconds * 1e-9 > p.elevation_timeout:
+        if self._fresh_elevation() is None:
             log.warn(f'no fresh {topics.ELEVATION} (is serial_bridge running?): '
                      'aiming straight at the target, not firing', throttle_duration_sec=2.0)
             return line_of_sight, False
@@ -153,13 +167,42 @@ class ControlLoopNode(Node):
                  throttle_duration_sec=1.0)
         return shot.error, True
 
+    def _now(self):
+        return self.get_clock().now().nanoseconds * 1e-9
+
+    def _fresh_elevation(self):
+        """Gun tilt above level (deg), or None if missing or older than elevation_timeout."""
+        if self.elevation_time is None:
+            return None
+        age = (self.get_clock().now() - self.elevation_time).nanoseconds * 1e-9
+        return self.elevation_deg if age <= self.params.values.elevation_timeout else None
+
     def on_timer(self):
+        if self.params.refresh():
+            self._apply_gains()
+        p = self.params.values
         if self.target_found:
             age = (self.get_clock().now() - self.last_target_time).nanoseconds * 1e-9
-            if age <= self.params.values.target_timeout:
+            if age <= p.target_timeout:
                 return  # target still fresh; on_target is sending commands
             self._set_found(False)
-        self._publish(STOP)
+        if not p.patrol_enabled:
+            self._publish(STOP)
+            return
+        config = ScanConfig(speed=p.scan_speed, pass_time=p.scan_pass_time,
+                            reverse=p.scan_reverse, elevations_deg=list(p.scan_elevations_deg),
+                            max_elevation_step_deg=p.scan_max_elevation_step_deg,
+                            start_delay=p.scan_start_delay)
+        now = self._now()
+        command = self.scanner.step(now, config, self._fresh_elevation())
+        n = self.scanner.pass_index(now, config)
+        if n >= 0 and n != self.scan_pass:
+            self.scan_pass = n
+            goal = config.elevations_deg[n % len(config.elevations_deg)] if config.elevations_deg else None
+            way = 'left' if command.base_speed > 0 else 'right'
+            self.get_logger().info(f'scanning: pass {n + 1}, turning {way}, gun to {goal:+.0f} deg'
+                                   if goal is not None else f'scanning: pass {n + 1}, turning {way}')
+        self._publish(command)
 
     def _set_found(self, found: bool):
         if found != self.target_found:
@@ -170,6 +213,8 @@ class ControlLoopNode(Node):
                 self.base_pid.reset()
                 self.fire_gate.reset()
                 self.last_stamp = None
+                self.scanner.reset(self._now())
+                self.scan_pass = None
         self.target_found = found
 
     def _publish(self, command, fire_ms=0):

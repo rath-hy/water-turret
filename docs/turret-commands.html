@@ -63,7 +63,7 @@ ul{padding-left:20px;margin:8px 0}
   <div class="ch"><span class="lbl">T3</span><b>Messenger</b><p>Serial bridge to the Arduino; publishes the gun's tilt back.</p></div>
   <div class="ch"><span class="lbl">T4</span><b>Control panel</b><p>Watch topics and change settings live.</p></div>
 </div>
-<nav class="links"><a href="#connect">Connect</a><a href="#t1">T1</a><a href="#t2">T2</a><a href="#t3">T3</a><a href="#t4">T4</a><a href="#shoot">Shoot</a><a href="#calibrate">Calibrate</a><a href="#stop">Stop</a><a href="#trouble">Troubleshooting</a></nav>
+<nav class="links"><a href="#connect">Connect</a><a href="#t1">T1</a><a href="#t2">T2</a><a href="#t3">T3</a><a href="#t4">T4</a><a href="#shoot">Shoot</a><a href="#patrol">Patrol</a><a href="#calibrate">Calibrate</a><a href="#stop">Stop</a><a href="#trouble">Troubleshooting</a></nav>
 
 <h2 id="connect"><span class="n">0</span>Connect to the Pi</h2>
 <p class="why">Run on your Mac, once per terminal. Use the first if <code>turret.local</code> works on your network; on the iPhone hotspot use the second.</p>
@@ -103,13 +103,23 @@ ul{padding-left:20px;margin:8px 0}
 <p class="why">Elevation reads 0.0 with no tag in view; that's the gun at its level angle. Check it really looks level.</p>
 
 <h2 id="shoot"><span class="n">5</span>Shoot</h2>
-<p class="why">All in T4. Firing is automatic once armed: it shoots after the aim is steady for 0.1 s within 2°, then again every 10 s while the tag is in view (50 ms shots). Those are the defaults; change them live only if needed.</p>
+<p class="why">All in T4. Firing is automatic once armed: it shoots after the aim is steady for 0.1 s within 2°, then again every 7 s while the tag is in view (50 ms shots). Those are the defaults; change them live only if needed.</p>
 <div class="cmd"><pre>ros2 service call /turret/pump turret_interfaces/srv/Pump "{duration_ms: 10000}"</pre><button type="button">Copy</button></div>
 <p class="why" style="margin-top:4px">Re-pressurize (10 s of pump; <code>0</code> stops it). Needs the serial bridge running.</p>
 <p class="where">Arm</p>
 <div class="cmd"><pre>ros2 param set /control_loop fire_enabled true</pre><button type="button">Copy</button></div>
 <p class="where">Disarm (any time)</p>
 <div class="cmd"><pre>ros2 param set /control_loop fire_enabled false</pre><button type="button">Copy</button></div>
+
+<h2 id="patrol"><span class="n">5b</span>Patrol</h2>
+<p class="why">With no tag in view for about 5.5 s, the turret scans: the base turns one pass at a time, back and forth, and the gun alternates between level and 20° up. T2 logs <code>scanning: pass N…</code>. Seeing a tag ends the scan.</p>
+<p class="where">Off while you work on the turret / back on</p>
+<div class="cmd"><pre>ros2 param set /control_loop patrol_enabled false</pre><button type="button">Copy</button></div>
+<div class="cmd"><pre>ros2 param set /control_loop patrol_enabled true</pre><button type="button">Copy</button></div>
+<p class="where">Tune: slowest smooth speed, then the time of one full turn at that speed</p>
+<div class="cmd"><pre>ros2 param set /control_loop scan_speed 0.3</pre><button type="button">Copy</button></div>
+<div class="cmd"><pre>ros2 param set /control_loop scan_pass_time 8.0</pre><button type="button">Copy</button></div>
+<div class="cmd"><pre>ros2 param set /control_loop scan_elevations_deg "[0.0, 20.0]"</pre><button type="button">Copy</button></div>
 
 <h2 id="calibrate"><span class="n">6</span>Calibrate launch speed</h2>
 <p class="why">Tag at a measured 2.00 m from the nozzle, at nozzle height. Watch about 3 shots per value, then adjust.</p>

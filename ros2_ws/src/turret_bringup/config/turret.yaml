@@ -42,7 +42,7 @@ control_loop:
     fire_tolerance_deg: 2.0   # TUNE: yaw and pitch error must both be under this
     fire_hold_time: 0.1       # TUNE: s on target before shooting
     fire_duration_ms: 50      # TUNE: valve open time per shot (Arduino caps at 1000)
-    fire_cooldown: 10.0       # TUNE: s between shots
+    fire_cooldown: 7.0        # TUNE: s between shots
     # Projectile motion: aim above the target so the water's drop lands on it.
     # Off live: ros2 param set /control_loop ballistics_enabled false
     ballistics_enabled: true  # false = aim straight at the target
@@ -53,6 +53,16 @@ control_loop:
     # [0.03, 0.0, 0.03], but launch_speed 9.5 was tuned with no offset, so the offset is
     # already absorbed in it. Set both together if you retune.
     nozzle_offset: [0.0, 0.0, 0.0]
+    # Patrol: while no target is in view, the base turns one pass at a time (back and
+    # forth so the tube/cables don't wind up) and the gun steps through the elevations.
+    # Off live: ros2 param set /control_loop patrol_enabled false
+    patrol_enabled: true
+    scan_speed: 0.3           # TUNE: base speed while scanning (too fast blurs the camera, too slow may not move)
+    scan_pass_time: 8.0       # MEASURE: s for one full turn at scan_speed (time it), so each pass covers 360 deg
+    scan_reverse: true        # false = keep spinning one way (only if nothing can wind up)
+    scan_elevations_deg: [0.0, 20.0]  # gun angle above level per pass; camera sees ~42 deg tall
+    scan_max_elevation_step_deg: 2.0  # largest elevation change per command while scanning
+    scan_start_delay: 5.0     # s to hold still after losing a target before scanning
 
 serial_bridge:
   ros__parameters:
