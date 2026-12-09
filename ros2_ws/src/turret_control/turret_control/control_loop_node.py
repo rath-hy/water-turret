@@ -44,7 +44,7 @@ DEFAULTS = {
     'fire_enabled': False,      # master switch: never shoots while false
     'fire_tolerance_deg': 2.0,  # yaw and pitch error must both be under this
     'fire_hold_time': 0.3,      # s on target before shooting
-    'fire_duration_ms': 500,    # valve open time per shot
+    'fire_duration_ms': 20,    # valve open time per shot
     'fire_cooldown': 2.0,       # s between shots
 }
 
