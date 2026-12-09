@@ -108,7 +108,7 @@ values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
 | control_loop | `ros2 param set /control_loop nozzle_offset "[0.03, 0.0, 0.03]"` | Live |
 | control_loop | `ros2 param set /control_loop patrol_enabled false` | Live |
 | control_loop | `ros2 param set /control_loop scan_speed 0.3` | Live |
-| control_loop | `ros2 param set /control_loop scan_pass_time 8.0` | Live |
+| control_loop | `ros2 param set /control_loop scan_pass_time 24.0` | Live |
 | control_loop | `ros2 param set /control_loop scan_reverse false` | Live |
 | control_loop | `ros2 param set /control_loop scan_elevations_deg "[0.0, 20.0]"` | Live |
 | control_loop | `ros2 param set /control_loop scan_max_elevation_step_deg 2.0` | Live |

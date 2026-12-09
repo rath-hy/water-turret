@@ -30,7 +30,7 @@ from turret_control.aiming import STOP, Command
 @dataclass
 class ScanConfig:
     speed: float = 0.3                 # base speed while scanning, 0..1 (+ = turn left first)
-    pass_time: float = 8.0             # s per pass: time one full turn at `speed`
+    pass_time: float = 24.0            # s per pass: time one full turn at `speed`
     reverse: bool = False              # True = turn back after every pass (if cables could wind up)
     elevations_deg: list = field(default_factory=lambda: [0.0, 20.0])  # gun angle per pass
     max_elevation_step_deg: float = 2.0  # largest elevation change per command

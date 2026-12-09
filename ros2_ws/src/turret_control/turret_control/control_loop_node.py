@@ -68,7 +68,7 @@ DEFAULTS = {
     # Patrol: scan for a target while none is in view (scan.py)
     'patrol_enabled': True,     # False = hold still (STOP) while no target
     'scan_speed': 0.3,          # base speed while scanning, 0..1
-    'scan_pass_time': 8.0,      # s per pass; set to the time of one full turn at scan_speed
+    'scan_pass_time': 24.0,     # s per pass = one full turn at scan_speed 0.3 (measured)
     'scan_reverse': False,      # True = turn back after each pass (if cables could wind up)
     'scan_elevations_deg': [0.0, 20.0],  # gun angle above level for each pass, repeating
     'scan_max_elevation_step_deg': 2.0,  # largest elevation change per command while scanning

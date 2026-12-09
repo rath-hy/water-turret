@@ -96,7 +96,15 @@ Decisions that still hold:
   servo and turns with the base. **Aiming is relative visual servoing, no TF:** the
   target's position in the camera frame is the aim error; `control_loop` sends relative
   commands (Δ elevation + base speed) and the Arduino keeps the absolute elevation.
-  Projectile motion is deferred. See `ROS_FLOW.md`.
+  See `ROS_FLOW.md`.
+- **Tuned on hardware (2026-12-09), now the defaults in `turret.yaml`:** projectile motion
+  (`ballistics_enabled`, `launch_speed` 9.5 m/s; gun tilt comes from the Arduino's
+  `OK pitch=` replies on `/turret/elevation`), `base_ki` 1.0 (the continuous base servo
+  has a dead zone and stalled just outside the fire tolerance without it), and patrol
+  (`turret_control/scan.py`: the base spins 360 deg freely, one turn = `scan_pass_time`
+  24 s at `scan_speed` 0.3, gun steps through `scan_elevations_deg`). `nozzle_offset`
+  exists but is 0: the measured ~3 cm forward/up offset is absorbed in the launch speed.
+  Best demo distance is 1.5 m; at 2 m shots hit the white edge of the target.
 - Pure logic modules never import rclpy; `*_node.py` files are thin wrappers.
 - Gotcha: node-specific sections in a params YAML beat global `-p`/launch-dict
   overrides. Launch files merge overrides via `turret_bringup/config.py`.
