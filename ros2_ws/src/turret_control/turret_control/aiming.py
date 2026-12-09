@@ -141,7 +141,8 @@ class FireGate:
 # Water falls on its way to the target, so the gun has to point above it. These
 # functions turn "where the camera sees the target" into the gun elevation that
 # lands the water on it, assuming:
-#   * the water leaves at the camera (the camera sits on the gun tip),
+#   * the water leaves from the nozzle, a fixed offset from the camera in the gun's
+#     frame (both ride on the gun, so the offset tilts and turns with it),
 #   * a constant launch speed v (measured by test shots, see RUNBOOK.md),
 #   * no air drag.
 
@@ -179,7 +180,8 @@ class Shot:
 
 
 def ballistic_error(x: float, y: float, z: float, gun_elevation: float, speed: float,
-                    gravity: float = GRAVITY) -> Shot | None:
+                    gravity: float = GRAVITY,
+                    nozzle_offset: tuple = (0.0, 0.0, 0.0)) -> Shot | None:
     """Aim error that makes the water land on a target seen at (x, y, z).
 
     (x, y, z) is in the camera frame (x along the gun, y left, z up relative to the
@@ -188,7 +190,12 @@ def ballistic_error(x: float, y: float, z: float, gun_elevation: float, speed: f
     points straight down. The pitch error is then (needed launch angle - current
     elevation): + = gun must go up. Yaw is unchanged. Returns None if the target
     is out of range at this speed.
+
+    nozzle_offset: where the nozzle tip is relative to the camera, in the same
+    frame (m, forward / left / up). The shot is solved from the nozzle, so a nozzle
+    3 cm above the camera no longer lands 3 cm high.
     """
+    x, y, z = x - nozzle_offset[0], y - nozzle_offset[1], z - nozzle_offset[2]
     c, s = math.cos(gun_elevation), math.sin(gun_elevation)
     forward = x * c - z * s           # level frame, along the gun's heading
     height = x * s + z * c            # level frame, up

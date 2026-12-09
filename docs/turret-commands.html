@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turret Command Sheet</title>
+<meta name="claude:search" content="A one-page command cheat sheet for running a ROS 2 water turret on a Raspberry Pi: connecting, the four terminals, shooting, calibrating launch speed and shutting down. Each command has a Copy button. Looks like a precision instrument panel in aluminium grey with an orange accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field card you glance at between shots: calm, exact, no fluff.
+   IDEA: an instrument panel; the four terminals are four channels in a rack.
+   PICTURE: the rack of four terminals with what each runs, wired left to right.
+   COLOUR and TYPE: aluminium ground, black ink, one orange pointer; Geist + Geist Mono.
+   LAYOUT: rack on top, then numbered command blocks in one column, troubleshooting last. */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f7f7f8,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--code:light-dark(#111214,#0b0c0d);--codeink:#f1f2f3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+.lede{color:var(--mute);margin:0 0 24px;max-width:62ch}
+h2{font-size:22px;margin:40px 0 4px;display:flex;gap:10px;align-items:baseline}
+h2 .n{color:var(--acc);font-family:'Geist Mono',monospace;font-size:15px}
+.why{color:var(--mute);margin:0 0 12px;max-width:68ch}
+.rack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;position:relative}
+.ch{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 14px 16px;position:relative}
+.ch .lbl{font-family:'Geist Mono',monospace;font-size:13px;color:var(--acc);font-weight:500}
+.ch b{display:block;font-size:17px;margin:2px 0 4px}
+.ch p{margin:0;font-size:14px;color:var(--mute)}
+.ch:not(:last-child)::after{content:'';position:absolute;right:-13px;top:50%;width:14px;height:2px;background:var(--acc)}
+.ch:nth-child(3)::after{display:none}
+.links{display:flex;flex-wrap:wrap;gap:8px 16px;margin:18px 0 0;font-size:14px}
+.links a{color:var(--ink);text-decoration-color:var(--acc);text-underline-offset:3px}
+.cmd{display:flex;align-items:stretch;background:var(--code);border-radius:8px;margin:8px 0;overflow:hidden}
+.cmd pre{margin:0;padding:11px 14px;flex:1;color:var(--codeink);font:14px/1.5 'Geist Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd button{flex:none;min-width:64px;min-height:44px;border:0;border-left:1px solid #2a2c30;background:#1c1e21;color:#f1f2f3;font:500 13px Geist,sans-serif;cursor:pointer}
+.cmd button:hover{background:#26292d}.cmd button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.cmd button.ok{color:var(--acc)}
+.where{font-size:13px;color:var(--mute);margin:14px 0 0;font-weight:500}
+.where em{font-style:normal;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.rule{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:12px 14px;margin:12px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+tr:last-child td{border-bottom:0}
+td code,p code,li code{font-family:'Geist Mono',monospace;font-size:13.5px;background:var(--card);padding:0 3px;border-radius:4px}
+td code{background:var(--bg)}
+ul{padding-left:20px;margin:8px 0}
+@media(max-width:760px){.rack{grid-template-columns:repeat(2,minmax(0,1fr))}.ch::after{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<h1>Turret command sheet</h1>
+<p class="lede">Everything to run, aim, shoot and calibrate the turret. Four terminals, each running one piece. Every command has a Copy button.</p>
+
+<div class="rack" aria-label="The four terminals">
+  <div class="ch"><span class="lbl">T1</span><b>Eyes</b><p>Camera, tag detection and the web view on port 8080.</p></div>
+  <div class="ch"><span class="lbl">T2</span><b>Brain</b><p>Control loop: where to aim, how far above the tag, when to fire.</p></div>
+  <div class="ch"><span class="lbl">T3</span><b>Messenger</b><p>Serial bridge to the Arduino; publishes the gun's tilt back.</p></div>
+  <div class="ch"><span class="lbl">T4</span><b>Control panel</b><p>Watch topics and change settings live.</p></div>
+</div>
+<nav class="links"><a href="#connect">Connect</a><a href="#t1">T1</a><a href="#t2">T2</a><a href="#t3">T3</a><a href="#t4">T4</a><a href="#shoot">Shoot</a><a href="#calibrate">Calibrate</a><a href="#stop">Stop</a><a href="#trouble">Troubleshooting</a></nav>
+
+<h2 id="connect"><span class="n">0</span>Connect to the Pi</h2>
+<p class="why">Run on your Mac, once per terminal. Use the first if <code>turret.local</code> works on your network; on the iPhone hotspot use the second.</p>
+<div class="cmd"><pre>ssh pi@turret.local</pre><button type="button">Copy</button></div>
+<div class="cmd"><pre>ssh pi@fe80::8aa2:9eff:fe28:5639%en0</pre><button type="button">Copy</button></div>
+<p class="why" style="margin-top:12px">Then get inside the container (the prompt changes to <code>root@turret:/ws#</code>). <code>ros2</code> only works in here.</p>
+<div class="cmd"><pre>cd ~/water-turret && docker compose -f docker/compose.yaml exec turret bash</pre><button type="button">Copy</button></div>
+<div class="cmd"><pre>source install/setup.bash</pre><button type="button">Copy</button></div>
+
+<h2 id="t1"><span class="n">T1</span>Update, build, start the camera</h2>
+<p class="why">First terminal of the session. Pulls new code, starts the container, builds, then starts the camera + detection + web view.</p>
+<p class="where">On the Pi, <em>outside</em> the container</p>
+<div class="cmd"><pre>cd ~/water-turret && git pull && docker compose -f docker/compose.yaml up -d && docker compose -f docker/compose.yaml exec turret bash</pre><button type="button">Copy</button></div>
+<p class="where"><em>Inside</em> the container</p>
+<div class="cmd"><pre>colcon build --symlink-install && source install/setup.bash</pre><button type="button">Copy</button></div>
+<div class="cmd"><pre>ros2 launch turret_bringup camera_test.launch.py target_id:=15</pre><button type="button">Copy</button></div>
+<p class="where">Web view: open in a browser on your Mac</p>
+<div class="cmd"><pre>http://turret.local:8080</pre><button type="button">Copy</button></div>
+<p class="why" style="margin-top:8px">Not loading (hotspot)? Open a new Mac terminal, run this tunnel, leave it open, and go to <code>http://localhost:8080</code>.</p>
+<div class="cmd"><pre>ssh -L 8080:localhost:8080 pi@fe80::8aa2:9eff:fe28:5639%en0</pre><button type="button">Copy</button></div>
+
+<h2 id="t2"><span class="n">T2</span>Control loop</h2>
+<p class="why">Inside the container. The tuned settings are the defaults in <code>turret.yaml</code>: ballistics on, launch speed 9.5 m/s. It starts disarmed.</p>
+<div class="cmd"><pre>ros2 run turret_control control_loop_node --ros-args --params-file src/turret_bringup/config/turret.yaml</pre><button type="button">Copy</button></div>
+<p class="why">Prints <code>target found</code> and, every second, <code>shot: distance … lead … v …</code>.</p>
+
+<h2 id="t3"><span class="n">T3</span>Serial bridge</h2>
+<p class="why">Inside the container. Talks to the Arduino. The pump runs for 30 s every time this starts (the Arduino resets).</p>
+<div class="cmd"><pre>ros2 run turret_serial serial_bridge_node --ros-args --params-file src/turret_bringup/config/turret.yaml</pre><button type="button">Copy</button></div>
+<p class="why">Should print <code>connected to /dev/ttyACM0 at 115200 baud</code>.</p>
+
+<h2 id="t4"><span class="n">T4</span>Watch topics</h2>
+<p class="why">Inside the container. Ctrl+C stops watching.</p>
+<div class="cmd"><pre>ros2 topic echo /turret/elevation</pre><button type="button">Copy</button></div>
+<div class="cmd"><pre>ros2 topic echo /turret/target</pre><button type="button">Copy</button></div>
+<div class="cmd"><pre>ros2 topic echo /turret/command</pre><button type="button">Copy</button></div>
+<p class="why">Elevation reads 0.0 with no tag in view; that's the gun at its level angle. Check it really looks level.</p>
+
+<h2 id="shoot"><span class="n">5</span>Shoot</h2>
+<p class="why">All in T4. Firing is automatic once armed: it shoots after the aim is steady for 0.1 s within 2°, then again every 10 s while the tag is in view (50 ms shots). Those are the defaults; change them live only if needed.</p>
+<div class="cmd"><pre>ros2 service call /turret/pump turret_interfaces/srv/Pump "{duration_ms: 10000}"</pre><button type="button">Copy</button></div>
+<p class="why" style="margin-top:4px">Re-pressurize (10 s of pump; <code>0</code> stops it). Needs the serial bridge running.</p>
+<p class="where">Arm</p>
+<div class="cmd"><pre>ros2 param set /control_loop fire_enabled true</pre><button type="button">Copy</button></div>
+<p class="where">Disarm (any time)</p>
+<div class="cmd"><pre>ros2 param set /control_loop fire_enabled false</pre><button type="button">Copy</button></div>
+
+<h2 id="calibrate"><span class="n">6</span>Calibrate launch speed</h2>
+<p class="why">Tag at a measured 2.00 m from the nozzle, at nozzle height. Watch about 3 shots per value, then adjust.</p>
+<div class="rule"><b>Overshoot → raise v.</b> &nbsp; <b>Undershoot → lower v.</b><br>Halve the step each time (8 over, 6 under → try 7). Then check 1 m and 3 m with the same value.</div>
+<div class="cmd"><pre>ros2 param set /control_loop launch_speed 9.5</pre><button type="button">Copy</button></div>
+<p class="where">Gun not level when elevation reads 0? Set the servo angle that is level (default 115)</p>
+<div class="cmd"><pre>ros2 param set /serial_bridge level_pitch_deg 115.0</pre><button type="button">Copy</button></div>
+<p class="where">See a current value</p>
+<div class="cmd"><pre>ros2 param get /control_loop launch_speed</pre><button type="button">Copy</button></div>
+<p class="why" style="margin-top:8px"><code>param set</code> is lost on restart: copy the final values into <code>ros2_ws/src/turret_bringup/config/turret.yaml</code>.</p>
+
+<h2 id="stop"><span class="n">7</span>Stop safely</h2>
+<ul>
+<li>Disarm in T4: <code>ros2 param set /control_loop fire_enabled false</code></li>
+<li>Ctrl+C in T1, T2, T3, T4. Type <code>exit</code> to leave the container, and in the tunnel window.</li>
+</ul>
+<p class="where">On the Pi, outside the container</p>
+<div class="cmd"><pre>cd ~/water-turret && docker compose -f docker/compose.yaml down</pre><button type="button">Copy</button></div>
+<div class="cmd"><pre>sudo shutdown now</pre><button type="button">Copy</button></div>
+<p class="why">Wait for the solid red light before unplugging. Never just pull the power.</p>
+
+<h2 id="trouble"><span class="n">8</span>Troubleshooting</h2>
+<table class="stack">
+<thead><tr><th>You see</th><th>Do this</th></tr></thead>
+<tbody>
+<tr><td><code>ros2: command not found</code></td><td>You're outside the container: run the <code>docker compose … exec turret bash</code> line, then <code>source install/setup.bash</code>.</td></tr>
+<tr><td><code>service "turret" is not running</code></td><td><code>docker compose -f docker/compose.yaml up -d</code>, then exec again.</td></tr>
+<tr><td><code>/turret/elevation</code> not published</td><td>Start the serial bridge (T3). Still missing: the Pi lacks the code, so <code>git pull</code> and rebuild in T1.</td></tr>
+<tr><td><code>target out of range</code></td><td>launch_speed is too low for that distance: raise it.</td></tr>
+<tr><td><code>no fresh /turret/elevation</code></td><td>Serial bridge stopped or not connected to the Arduino.</td></tr>
+<tr><td><code>cannot open /dev/ttyACM0</code></td><td>Arduino unplugged or on another port: <code>ls /dev/ttyACM* /dev/ttyUSB*</code>.</td></tr>
+<tr><td>Shots get weaker over time</td><td>Pressure dropped. Restart the serial bridge (Ctrl+C, run it again) to re-pressurize.</td></tr>
+<tr><td>Web view: no frames yet</td><td>Camera stopped: check T1 for errors; RealSense must be in a blue USB 3 port.</td></tr>
+<tr><td>Tunnel prints <code>channel 3: open failed</code></td><td>Harmless. Close the browser tab, then <code>exit</code>.</td></tr>
+<tr><td>SSH: host key changed</td><td><code>ssh-keygen -R turret.local</code> (or the fe80 address), then connect again.</td></tr>
+<tr><td>Frozen SSH window</td><td>Press Enter, then type <code>~.</code></td></tr>
+</tbody>
+</table>
+</div>
+<script>
+{
+  for (const b of document.querySelectorAll('.cmd button')) {
+    b.addEventListener('click', async () => {
+      const text = b.previousElementSibling.textContent;
+      try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; b.classList.add('ok'); }
+      catch (e) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Select'; }
+      setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('ok'); }, 1400);
+    });
+  }
+}
+</script>
+</body>
+</html>

@@ -39,7 +39,7 @@ from turret_interfaces.msg import TargetLocation, TurretCommand
 DEFAULTS = {
     # Elevation PID: pitch error (deg) -> delta elevation (deg) per command
     'elevation_kp': 0.6,
-    'elevation_ki': 0.4,
+    'elevation_ki': 0.0,
     'elevation_kd': 0.0,
     # Base PID: yaw error (rad) -> base speed (-1..1)
     'base_kp': 2.5,
@@ -52,14 +52,15 @@ DEFAULTS = {
     # Shooting
     'fire_enabled': False,      # master switch: never shoots while false
     'fire_tolerance_deg': 2.0,  # yaw and pitch error must both be under this
-    'fire_hold_time': 0.3,      # s on target before shooting
-    'fire_duration_ms': 20,     # valve open time per shot
-    'fire_cooldown': 2.0,       # s between shots
+    'fire_hold_time': 0.1,      # s on target before shooting
+    'fire_duration_ms': 50,     # valve open time per shot
+    'fire_cooldown': 10.0,      # s between shots
     # Projectile motion
-    'ballistics_enabled': False,  # False = aim straight at the target
-    'launch_speed': 8.0,        # m/s, MEASURE by test shots (RUNBOOK.md)
+    'ballistics_enabled': True,   # False = aim straight at the target
+    'launch_speed': 9.5,        # m/s, measured by test shots (RUNBOOK.md)
     'gravity': 9.81,            # m/s^2
     'elevation_timeout': 0.5,   # s: older /turret/elevation readings count as missing
+    'nozzle_offset': [0.0, 0.0, 0.0],  # m, nozzle tip relative to the camera: forward, left, up
 }
 
 
@@ -140,7 +141,8 @@ class ControlLoopNode(Node):
                      'aiming straight at the target, not firing', throttle_duration_sec=2.0)
             return line_of_sight, False
         shot = ballistic_error(msg.position.x, msg.position.y, msg.position.z,
-                               math.radians(self.elevation_deg), p.launch_speed, p.gravity)
+                               math.radians(self.elevation_deg), p.launch_speed, p.gravity,
+                               tuple(p.nozzle_offset))
         if shot is None:
             log.warn(f'target out of range at launch_speed {p.launch_speed} m/s: '
                      'aiming straight at it, not firing', throttle_duration_sec=2.0)

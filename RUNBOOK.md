@@ -105,6 +105,7 @@ values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
 | control_loop | `ros2 param set /control_loop launch_speed 8.0` | Live |
 | control_loop | `ros2 param set /control_loop gravity 9.81` | Live |
 | control_loop | `ros2 param set /control_loop elevation_timeout 0.5` | Live |
+| control_loop | `ros2 param set /control_loop nozzle_offset "[0.03, 0.0, 0.03]"` | Live |
 | perception | `ros2 param set /perception mode aruco` | Live |
 | perception | `ros2 param set /perception aruco_dictionary DICT_5X5_50` | Live |
 | perception | `ros2 param set /perception marker_size 0.150` | Live |

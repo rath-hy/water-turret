@@ -170,3 +170,25 @@ def test_converged_aim_has_zero_error():
 
 def test_ballistic_out_of_range_is_none():
     assert ballistic_error(5.0, 0.0, 0.0, gun_elevation=0.0, speed=3.0) is None
+
+
+def test_nozzle_offset_is_aimed_from_the_nozzle():
+    # Nozzle 3 cm in front of and 3 cm above the camera. Gun at the angle that
+    # lands water from the nozzle on a level target 2 m from the nozzle.
+    v, D = 6.0, 2.0
+    offset = (0.03, 0.0, 0.03)
+    e = launch_angle(D, 0.0, v)
+    # target in the gun frame, measured from the nozzle, then from the camera
+    x = D * math.cos(e) + offset[0]
+    z = -D * math.sin(e) + offset[2]
+    shot = ballistic_error(x, 0.0, z, gun_elevation=e, speed=v, nozzle_offset=offset)
+    assert shot.error.pitch == pytest.approx(0.0, abs=1e-9)
+    # ignoring the offset, the target looks 3 cm higher from the camera than from the
+    # nozzle, so the gun would tilt up even more and the water would land high
+    assert ballistic_error(x, 0.0, z, gun_elevation=e, speed=v).error.pitch > 0
+
+
+def test_sideways_nozzle_offset_shifts_yaw():
+    # nozzle 5 cm left of the camera, target straight ahead of the camera
+    shot = ballistic_error(2.0, 0.0, 0.0, 0.0, 6.0, nozzle_offset=(0.0, 0.05, 0.0))
+    assert shot.error.yaw < 0  # target is to the right of the nozzle: turn right

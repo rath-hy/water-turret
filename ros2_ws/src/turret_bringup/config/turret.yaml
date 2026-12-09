@@ -28,7 +28,7 @@ control_loop:
   ros__parameters:
     # PID gains, all tunable live: ros2 param set /control_loop base_kd 0.5
     elevation_kp: 0.6         # TUNE: pitch error (deg) -> delta elevation (deg) per command
-    elevation_ki: 0.4         # the Arduino already sums the deltas: lower if pitch overshoots
+    elevation_ki: 0.0         # tuned 2026-12-09: 0.4 made the gun drift on target (the Arduino already sums the deltas)
     elevation_kd: 0.0         # TUNE: damping, raise if pitch overshoots
     base_kp: 2.5              # TUNE: yaw error (rad) -> base speed
     base_ki: 0.0              # TUNE: only if the base stops short (servo deadband)
@@ -40,15 +40,19 @@ control_loop:
     # Shooting (valve only). Arm live: ros2 param set /control_loop fire_enabled true
     fire_enabled: false       # master switch: never shoots while false
     fire_tolerance_deg: 2.0   # TUNE: yaw and pitch error must both be under this
-    fire_hold_time: 0.3       # TUNE: s on target before shooting
-    fire_duration_ms: 20      # TUNE: valve open time per shot (Arduino caps at 1000)
-    fire_cooldown: 2.0        # TUNE: s between shots
+    fire_hold_time: 0.1       # TUNE: s on target before shooting
+    fire_duration_ms: 50      # TUNE: valve open time per shot (Arduino caps at 1000)
+    fire_cooldown: 10.0       # TUNE: s between shots
     # Projectile motion: aim above the target so the water's drop lands on it.
-    # Turn on live: ros2 param set /control_loop ballistics_enabled true
-    ballistics_enabled: false # false = aim straight at the target
-    launch_speed: 8.0         # MEASURE: m/s, by test shots (RUNBOOK.md, "Calibrate launch speed")
+    # Off live: ros2 param set /control_loop ballistics_enabled false
+    ballistics_enabled: true  # false = aim straight at the target
+    launch_speed: 9.5         # measured by test shots 2026-12-09 at 2 m (RUNBOOK.md, "Calibrate launch speed")
     gravity: 9.81             # m/s^2
     elevation_timeout: 0.5    # s: older /turret/elevation readings count as missing (no firing)
+    # Nozzle tip relative to the camera lens, m: forward, left, up. Measured as about
+    # [0.03, 0.0, 0.03], but launch_speed 9.5 was tuned with no offset, so the offset is
+    # already absorbed in it. Set both together if you retune.
+    nozzle_offset: [0.0, 0.0, 0.0]
 
 serial_bridge:
   ros__parameters:
