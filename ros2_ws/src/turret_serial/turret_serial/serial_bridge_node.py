@@ -4,6 +4,9 @@ No processing: each TurretCommand is formatted as one line (protocol.py) and wri
 to the serial port. If the port can't be opened (Arduino unplugged), it retries every
 `reconnect_period` seconds. With port:='' it only logs the lines (dry run).
 
+Run the air pump by hand (service /turret/pump, 0 = stop):
+    ros2 service call /turret/pump turret_interfaces/srv/Pump "{duration_ms: 10000}"
+
 It also reads everything the Arduino sends back. This is required, not optional: the
 Arduino echoes every command, and if nobody reads it the Linux input buffer fills in
 ~10 s, the USB link stalls, and writes time out.
@@ -21,7 +24,8 @@ from rclpy.node import Node
 from turret_common import topics
 from turret_common.node_utils import Params, run_node
 from turret_interfaces.msg import TurretCommand
-from turret_serial.protocol import format_command, format_fire
+from turret_interfaces.srv import Pump
+from turret_serial.protocol import format_command, format_fire, format_pump
 
 DEFAULTS = {
     'port': '/dev/ttyACM0',     # '' = dry run, only log
@@ -44,6 +48,7 @@ class SerialBridgeNode(Node):
         self.create_subscription(TurretCommand, topics.COMMAND, self.on_command, 10)
         self.create_timer(self.params.values.reconnect_period, self.connect)
         self.create_timer(self.params.values.read_period, self.read_replies)
+        self.create_service(Pump, topics.PUMP, self.on_pump)
         self.connect()
 
     def connect(self):
@@ -84,6 +89,29 @@ class SerialBridgeNode(Node):
                                    throttle_duration_sec=2.0)
         except (serial.SerialException, OSError) as e:
             self.disconnect(e)
+
+    def on_pump(self, request, response):
+        """Service /turret/pump: send P <ms> to the Arduino (0 = stop)."""
+        ms = request.duration_ms
+        what = f'pump on for {ms} ms' if ms > 0 else 'pump stop'
+        line = format_pump(ms)
+        response.success = False
+        if not self.params.values.port:
+            response.success = True
+            response.message = f'dry run: {line.decode().strip()}'
+        elif self.serial is None:
+            response.message = 'not connected to the Arduino'
+        else:
+            try:
+                self.serial.write(line)
+                response.success = True
+                response.message = what
+            except (serial.SerialException, OSError) as e:
+                self.disconnect(e)
+                response.message = f'serial write failed: {e}'
+        log = self.get_logger().info if response.success else self.get_logger().warn
+        log(response.message)
+        return response
 
     def read_replies(self):
         if self.serial is None:

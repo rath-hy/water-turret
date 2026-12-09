@@ -1,0 +1,11 @@
+# Run the air pump, handled by serial_bridge on /turret/pump.
+#
+#   ros2 service call /turret/pump turret_interfaces/srv/Pump "{duration_ms: 10000}"
+#
+# duration_ms: how long to run it. 0 = stop now. The Arduino caps it at
+# MAX_PUMP_MS (control.ino) and restarts the timer if the pump is already running.
+uint32 duration_ms
+---
+# success is false if the Arduino is not connected or the write failed.
+bool success
+string message

@@ -14,3 +14,6 @@ DEBUG_IMAGE = '/turret/debug_image'
 
 # turret_interfaces/TurretCommand â€” relative aim command for the Arduino
 COMMAND = '/turret/command'
+
+# turret_interfaces/srv/Pump — run the air pump (service, handled by serial_bridge)
+PUMP = '/turret/pump'

@@ -1,4 +1,4 @@
-from turret_serial.protocol import format_command, format_fire
+from turret_serial.protocol import format_command, format_fire, format_pump
 
 
 def test_format():
@@ -17,3 +17,7 @@ def test_one_line_ascii():
 
 def test_fire():
     assert format_fire(500) == b'F 500\n'
+
+
+def test_pump():
+    assert format_pump(10000) == b'P 10000\n'

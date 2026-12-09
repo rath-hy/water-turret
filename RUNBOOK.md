@@ -132,6 +132,9 @@ values into `turret.yaml`. Floats need a decimal point (`1.0`, not `1`).
 | web_view | `ros2 param set /web_view port 8080` | Restart |
 | web_view | `ros2 param set /web_view image_topic /turret/debug_image` | Restart |
 
+Run the air pump (service, not a parameter; `duration_ms: 0` stops it):
+`ros2 service call /turret/pump turret_interfaces/srv/Pump "{duration_ms: 10000}"`
+
 See current values: `ros2 param list /control_loop`, `ros2 param get /control_loop base_kp`,
 `ros2 param dump /control_loop`.
 

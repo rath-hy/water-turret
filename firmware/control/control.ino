@@ -3,6 +3,7 @@
 //
 //     C <delta_elevation_deg> <base_speed>\n        e.g.  C 2.50 -0.300
 //     F <ms>\n                                      e.g.  F 500
+//     P <ms>\n                                      e.g.  P 10000   (P 0 = stop)
 //
 // delta_elevation_deg: added to the current pitch angle (+ = up), clamped to limits.
 // base_speed: -1.0 (full right) .. 1.0 (full left), 0 = stop. Continuous yaw servo.
@@ -12,6 +13,8 @@
 // Watchdog: no valid line for WATCHDOG_MS -> yaw stops (pitch holds), valve closes.
 //
 // Test by hand: Serial Monitor at 115200, line ending "Newline", type "C 5 0.5" or "F 300".
+// P <ms>: run the air pump for <ms> (capped at MAX_PUMP_MS), restarting the timer if
+//     it is already running. P 0 stops it.
 // Air pump: runs for PUMP_STARTUP_MS after boot to pressurize, then stays off.
 //     Non-blocking, so commands work meanwhile. Note: the Arduino reboots every
 //     time the Pi opens the serial port, so starting the bridge runs it again.
@@ -38,7 +41,8 @@ const long BAUD = 115200;
 const unsigned long WATCHDOG_MS = 500;
 const byte LINE_MAX = 32;
 const unsigned long MAX_SHOT_MS = 1000;  // longest valve opening allowed
-const unsigned long PUMP_STARTUP_MS = 30000;  // pump run time after boot
+const unsigned long PUMP_STARTUP_MS = 20000;  // pump run time after boot
+const unsigned long MAX_PUMP_MS = 60000;      // longest P command allowed
 
 Servo pitchServo;
 Servo yawServo;
@@ -48,6 +52,8 @@ unsigned long lastCommandMs = 0;
 bool stopped = true;
 
 bool pumping = false;
+unsigned long pumpStartMs = 0;
+unsigned long pumpMs = 0;
 bool shooting = false;
 unsigned long shotStartMs = 0;
 unsigned long shotMs = 0;
@@ -71,10 +77,7 @@ void setup() {
   Serial.println(F("control ready"));
 
   // Pressurize: pump on now, loop() turns it off after PUMP_STARTUP_MS.
-  digitalWrite(PUMP_IN1, HIGH);
-  digitalWrite(PUMP_IN2, LOW);
-  pumping = true;
-  Serial.println(F("PUMP on"));
+  startPump(PUMP_STARTUP_MS);
 }
 
 void loop() {
@@ -93,12 +96,9 @@ void loop() {
     }
   }
 
-  // End of startup pressurizing.
-  if (pumping && millis() >= PUMP_STARTUP_MS) {
-    digitalWrite(PUMP_IN1, LOW);
-    digitalWrite(PUMP_IN2, LOW);
-    pumping = false;
-    Serial.println(F("PUMP off"));
+  // End of a pump run.
+  if (pumping && millis() - pumpStartMs >= pumpMs) {
+    stopPump();
   }
 
   // End of shot.
@@ -114,6 +114,31 @@ void loop() {
     if (shooting) closeValve();
     Serial.println(F("WATCHDOG stop"));
   }
+}
+
+void startPump(unsigned long ms) {
+  pumpMs = min(ms, MAX_PUMP_MS);
+  pumpStartMs = millis();
+  pumping = true;
+  digitalWrite(PUMP_IN1, HIGH);
+  digitalWrite(PUMP_IN2, LOW);
+  Serial.print(F("PUMP on "));
+  Serial.println(pumpMs);
+}
+
+void stopPump() {
+  digitalWrite(PUMP_IN1, LOW);
+  digitalWrite(PUMP_IN2, LOW);
+  pumping = false;
+  Serial.println(F("PUMP off"));
+}
+
+void handlePump(char *p) {
+  char *end;
+  long ms = strtol(p, &end, 10);
+  if (end == p || ms < 0) { Serial.println(F("ERR bad pump ms")); return; }
+  if (ms == 0) stopPump();
+  else startPump((unsigned long)ms);
 }
 
 void closeValve() {
@@ -140,6 +165,10 @@ void handleLine(char *s) {
 
   if (s[0] == 'F' && s[1] == ' ') {
     handleFire(s + 2);
+    return;
+  }
+  if (s[0] == 'P' && s[1] == ' ') {
+    handlePump(s + 2);
     return;
   }
 
