@@ -48,6 +48,9 @@ flowchart TB
     angle_error -- "AngleError" --> control_loop
     control_loop -- "TurretCommand" --> T_cmd -- "TurretCommand" --> serial_bridge
     serial_bridge -- "serial line: C ..." --> ARDUINO
+    ARDUINO -- "serial line: OK pitch=..." --> serial_bridge
+    T_elev{{/turret/elevation}}
+    serial_bridge -- "std_msgs/Float32" --> T_elev -- "std_msgs/Float32" --> control_loop
 
     %% Debug view branch (right)
     subgraph DEBUG[Debug view]
@@ -78,7 +81,8 @@ flowchart TB
 - **`/turret/command`**: `TurretCommand`, a *relative* command: Δ elevation angle + base speed.
   Send only a fraction of the error per cycle (gain < 1) so the gun doesn't overshoot
   while the servo is still moving.
-- **`serial_bridge`** (`turret_serial`): forwards `/turret/command` to the Arduino over serial.
+- **`serial_bridge`** (`turret_serial`): forwards `/turret/command` to the Arduino over serial,
+  and publishes the gun's tilt from the Arduino's replies on `/turret/elevation`.
   No processing: it only formats and sends.
 - **Arduino** (planned, firmware not written yet): keeps the absolute elevation angle, adds each Δ, clamps to 0–180°.
 - **`/tf_static`**: still published by perception, but nothing uses it now.

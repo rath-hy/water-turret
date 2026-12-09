@@ -42,6 +42,19 @@ float32 delta_elevation_deg         # change in gun angle, degrees, + = up
 float32 base_speed                  # base rotation, -1.0 (full right) to 1.0 (full left), 0 = stop
 ```
 
+## Standard, our topics
+
+### `std_msgs/msg/Float32` on `/turret/elevation`
+
+Published by `serial_bridge` every time the Arduino replies `OK pitch=<deg>` (so about as
+often as commands go out). `data` = gun elevation in **degrees above level**, + = up:
+`pitch - level_pitch_deg`. In a dry run the bridge adds up the commanded deltas itself.
+Read by `control_loop` for projectile motion.
+
+```
+float32 data                        # degrees above level
+```
+
 ## Internal (inside a node, not on a topic)
 
 ### `AngleError`
@@ -52,6 +65,18 @@ ROS message. Input is the target's `geometry_msgs/Point` (`TargetLocation.positi
 ```
 float yaw      # radians, atan2(y, x), + = target is left
 float pitch    # radians, atan2(z, hypot(x, y)), + = target is above
+```
+
+### `Shot`
+
+Returned by `ballistic_error()` in `turret_control/aiming.py` (None = out of range).
+
+```
+AngleError error      # pitch = launch angle - gun elevation (what the PID drives to 0)
+float distance        # horizontal distance to the target, m
+float height          # target height above the nozzle, m
+float launch_angle    # rad above level
+float lead            # rad: how far above the line of sight the gun points
 ```
 
 ## Serial (Pi → Arduino)

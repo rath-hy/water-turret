@@ -11,24 +11,34 @@ Routine replies (IN/OK) are logged at debug level, everything else (control read
 WATCHDOG, ERR) at info. See all of it with:
     --ros-args --log-level serial_bridge:=debug
 
+Gun elevation: every 'OK pitch=<deg>' reply is published on /turret/elevation as
+degrees above level (pitch - level_pitch_deg), for control_loop's projectile motion.
+In a dry run there is no Arduino, so it adds up the deltas itself (starting at
+dry_run_start_pitch_deg, clamped to 0-180 like the firmware) and publishes that.
+
     ros2 run turret_serial serial_bridge_node
     ros2 run turret_serial serial_bridge_node --ros-args -p "port:=''"   # dry run
 """
 
 import serial
 from rclpy.node import Node
+from std_msgs.msg import Float32
 
 from turret_common import topics
 from turret_common.node_utils import Params, run_node
 from turret_interfaces.msg import TurretCommand
-from turret_serial.protocol import format_command, format_fire
+from turret_serial.protocol import format_command, format_fire, parse_pitch
 
 DEFAULTS = {
     'port': '/dev/ttyACM0',     # '' = dry run, only log
     'baud': 115200,
     'reconnect_period': 1.0,    # s between attempts to open the port
     'read_period': 0.02,        # s between reads of the Arduino's replies
+    'level_pitch_deg': 115.0,   # MEASURE: pitch servo angle when the gun is level (PITCH_START in control.ino)
+    'dry_run_start_pitch_deg': 115.0,  # dry run only: simulated servo angle at start
 }
+
+PITCH_LIMITS = (0.0, 180.0)     # same clamp as PITCH_MIN / PITCH_MAX in control.ino
 
 ROUTINE_PREFIXES = ('IN ', 'OK ')
 
@@ -40,7 +50,9 @@ class SerialBridgeNode(Node):
         self.params = Params(self, DEFAULTS)
         self.serial = None
         self.rx_buffer = b''
+        self.dry_run_pitch = self.params.values.dry_run_start_pitch_deg
 
+        self.elevation_pub = self.create_publisher(Float32, topics.ELEVATION, 10)
         self.create_subscription(TurretCommand, topics.COMMAND, self.on_command, 10)
         self.create_timer(self.params.values.reconnect_period, self.connect)
         self.create_timer(self.params.values.read_period, self.read_replies)
@@ -72,6 +84,9 @@ class SerialBridgeNode(Node):
         if not self.params.values.port:
             for part in line.decode().splitlines():
                 self.get_logger().info(f'dry run: {part}')
+            self.dry_run_pitch = min(max(self.dry_run_pitch + msg.delta_elevation_deg,
+                                         PITCH_LIMITS[0]), PITCH_LIMITS[1])
+            self.publish_elevation(self.dry_run_pitch)
             return
         if self.serial is None:
             return  # not connected; the timer keeps retrying
@@ -101,12 +116,21 @@ class SerialBridgeNode(Node):
             text = raw.decode('ascii', errors='replace').strip()
             if not text:
                 continue
+            pitch = parse_pitch(text)
+            if pitch is not None:
+                self.publish_elevation(pitch)
             if text.startswith(ROUTINE_PREFIXES):
                 self.get_logger().debug(f'arduino: {text}')
             else:
                 self.get_logger().info(f'arduino: {text}')
         if len(self.rx_buffer) > 256:  # no newline in a long time: junk, drop it
             self.rx_buffer = b''
+
+    def publish_elevation(self, pitch_deg):
+        self.params.refresh()
+        msg = Float32()
+        msg.data = float(pitch_deg - self.params.values.level_pitch_deg)
+        self.elevation_pub.publish(msg)
 
     def shutdown(self):
         if self.serial is not None:

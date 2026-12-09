@@ -6,7 +6,17 @@ One ASCII line per command, 115200 baud:
     F <ms>\\n                                      e.g.  F 500   (shoot)
 
 Values are passed through unchanged; the Arduino does all conversion.
+
+The Arduino answers every C line with its new absolute pitch servo angle:
+
+    OK pitch=<deg> yaw_us=<us>                     e.g.  OK pitch=117.5 yaw_us=1430
+
+parse_pitch() reads that, so the Pi knows how far the gun is tilted.
 """
+
+import re
+
+_PITCH = re.compile(r'^OK pitch=(-?\d+(?:\.\d+)?)')
 
 
 def format_command(delta_elevation_deg: float, base_speed: float) -> bytes:
@@ -15,3 +25,9 @@ def format_command(delta_elevation_deg: float, base_speed: float) -> bytes:
 
 def format_fire(ms: int) -> bytes:
     return f'F {int(ms)}\n'.encode('ascii')
+
+
+def parse_pitch(line: str) -> float | None:
+    """Pitch servo angle (deg) from an Arduino 'OK pitch=...' reply, else None."""
+    match = _PITCH.match(line.strip())
+    return float(match.group(1)) if match else None

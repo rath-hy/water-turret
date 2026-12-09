@@ -110,3 +110,63 @@ def test_fire_reset_restarts_hold():
     gate.update(ON, 0.0, **FIRE_ARGS)
     gate.reset()
     assert not gate.update(ON, 0.3, **FIRE_ARGS)
+
+
+# --- Projectile motion -------------------------------------------------------
+
+from turret_control.aiming import GRAVITY, ballistic_error, launch_angle  # noqa: E402
+
+
+def landing_height(distance, angle, speed):
+    """Height of a drag-free shot when it has travelled `distance` horizontally."""
+    t = distance / (speed * math.cos(angle))
+    return speed * math.sin(angle) * t - GRAVITY * t * t / 2
+
+
+def test_launch_angle_matches_textbook_range():
+    # Level target: range R = v^2 sin(2e) / g  ->  e = asin(g R / v^2) / 2
+    v, R = 6.0, 2.5
+    assert launch_angle(R, 0.0, v) == pytest.approx(math.asin(GRAVITY * R / v ** 2) / 2)
+
+
+@pytest.mark.parametrize('distance,height', [(1.0, 0.0), (2.0, 0.3), (3.0, -0.4), (1.5, 0.8)])
+def test_launch_angle_lands_on_target(distance, height):
+    v = 7.0
+    e = launch_angle(distance, height, v)
+    assert landing_height(distance, e, v) == pytest.approx(height, abs=1e-9)
+
+
+def test_out_of_range_is_none():
+    v = 4.0  # max level range v^2 / g = 1.63 m
+    assert launch_angle(1.5, 0.0, v) is not None
+    assert launch_angle(2.0, 0.0, v) is None
+    assert launch_angle(0.0, 0.0, v) is None
+
+
+def test_slower_water_needs_a_higher_angle():
+    assert launch_angle(2.0, 0.0, 5.0) > launch_angle(2.0, 0.0, 8.0)
+
+
+def test_lead_points_above_a_level_target():
+    shot = ballistic_error(2.0, 0.0, 0.0, gun_elevation=0.0, speed=6.0)
+    assert shot.lead > 0
+    assert shot.error.pitch == pytest.approx(shot.launch_angle)  # gun is level: go up by all of it
+    assert shot.error.yaw == pytest.approx(0.0)
+
+
+def test_converged_aim_has_zero_error():
+    # Gun already at the right angle: the target appears below the camera axis by
+    # exactly the lead, and the pitch error is zero.
+    v, D = 6.0, 2.0
+    e = launch_angle(D, 0.0, v)
+    # Target at (D, 0, 0) in the level frame, seen from a gun tilted up by e:
+    x = D * math.cos(e)
+    z = -D * math.sin(e)
+    shot = ballistic_error(x, 0.0, z, gun_elevation=e, speed=v)
+    assert shot.error.pitch == pytest.approx(0.0, abs=1e-9)
+    assert shot.distance == pytest.approx(D)
+    assert shot.height == pytest.approx(0.0, abs=1e-9)
+
+
+def test_ballistic_out_of_range_is_none():
+    assert ballistic_error(5.0, 0.0, 0.0, gun_elevation=0.0, speed=3.0) is None

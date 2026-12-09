@@ -134,3 +134,69 @@ class FireGate:
             return False
         self.last_shot = now
         return True
+
+
+# --- Projectile motion -------------------------------------------------------
+#
+# Water falls on its way to the target, so the gun has to point above it. These
+# functions turn "where the camera sees the target" into the gun elevation that
+# lands the water on it, assuming:
+#   * the water leaves at the camera (the camera sits on the gun tip),
+#   * a constant launch speed v (measured by test shots, see RUNBOOK.md),
+#   * no air drag.
+
+GRAVITY = 9.81  # m/s^2
+
+
+def launch_angle(horizontal: float, height: float, speed: float,
+                 gravity: float = GRAVITY) -> float | None:
+    """Flat-shot launch angle (rad above level) to hit a point `horizontal` m away
+    and `height` m above the nozzle, at launch speed `speed` (m/s).
+
+    From x = v cos(e) t and z = v sin(e) t - g t^2 / 2, eliminating t gives a
+    quadratic in tan(e) with two roots: a flat shot and a high lob. We take the
+    flat one (shorter flight, less error). Returns None if the target is out of
+    range at this speed (negative discriminant) or not in front of the gun.
+    """
+    if horizontal <= 1e-6 or speed <= 0.0:
+        return None
+    v2 = speed * speed
+    discriminant = v2 * v2 - gravity * (gravity * horizontal * horizontal + 2.0 * height * v2)
+    if discriminant < 0.0:
+        return None
+    return math.atan((v2 - math.sqrt(discriminant)) / (gravity * horizontal))
+
+
+@dataclass
+class Shot:
+    """The ballistic solution for one target sighting."""
+
+    error: AngleError     # what the PIDs should drive to zero (pitch includes the lead)
+    distance: float       # horizontal distance to the target, m
+    height: float         # target height above the nozzle, m
+    launch_angle: float   # rad above level
+    lead: float           # rad: how far above the line of sight the gun points
+
+
+def ballistic_error(x: float, y: float, z: float, gun_elevation: float, speed: float,
+                    gravity: float = GRAVITY) -> Shot | None:
+    """Aim error that makes the water land on a target seen at (x, y, z).
+
+    (x, y, z) is in the camera frame (x along the gun, y left, z up relative to the
+    gun), and gun_elevation (rad, + = up) is how far the gun is tilted from level.
+    Rotating by gun_elevation gives the target in a level frame, where gravity
+    points straight down. The pitch error is then (needed launch angle - current
+    elevation): + = gun must go up. Yaw is unchanged. Returns None if the target
+    is out of range at this speed.
+    """
+    c, s = math.cos(gun_elevation), math.sin(gun_elevation)
+    forward = x * c - z * s           # level frame, along the gun's heading
+    height = x * s + z * c            # level frame, up
+    distance = math.hypot(forward, y)
+    angle = launch_angle(distance, height, speed, gravity)
+    if angle is None:
+        return None
+    line_of_sight = math.atan2(height, distance)
+    return Shot(error=AngleError(yaw=angle_error(x, y, z).yaw, pitch=angle - gun_elevation),
+                distance=distance, height=height, launch_angle=angle,
+                lead=angle - line_of_sight)
