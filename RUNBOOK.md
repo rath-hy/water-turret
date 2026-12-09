@@ -162,6 +162,25 @@ The gun aims above the target by a lead angle computed from the distance, the gu
 `target out of range` in the log: launch_speed is too low for that distance, raise it.
 `no fresh /turret/elevation`: the serial bridge isn't running (or isn't connected).
 
+## Flash the Arduino (on the Pi, not in Docker)
+
+Stop the serial bridge first (it holds the port), then:
+
+```bash
+scripts/flash.sh control              # compiles + uploads firmware/control
+scripts/flash.sh servo_test           # any folder in firmware/
+scripts/flash.sh control /dev/ttyUSB0 # other port
+```
+
+One-time setup:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=~/.local/bin sh
+arduino-cli core update-index && arduino-cli core install arduino:avr
+arduino-cli lib install Servo
+sudo usermod -aG dialout $USER   # log out and back in (check with `groups`)
+```
+
 ## Stop
 
 1. **Ctrl+C** in each terminal (Ctrl+] for the monitor).
@@ -174,6 +193,7 @@ The gun aims above the target by a lead angle computed from the distance, the gu
 | Pi stops responding, LED solid red | It shut down (usually power). Unplug USB devices, press the power button, then check `vcgencmd get_throttled` (`0x0` = OK) |
 | Frozen SSH terminal | Press Enter, then `~.` |
 | `cannot open /dev/ttyACM0` | Wrong port or unplugged: `ls /dev/ttyACM* /dev/ttyUSB*` |
+| Upload fails: `port busy` / `not in sync` / `permission denied` | Stop the serial bridge; check `groups` includes `dialout` |
 | No lines in the monitor | Baud must be 115200 in the firmware; Arduino resets ~2 s after a port opens |
 | `undefined symbol` / old messages | `rm -rf build install log`, rebuild |
 | A shell can't find a package | `source install/setup.bash` |
