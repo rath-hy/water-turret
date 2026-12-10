@@ -46,7 +46,7 @@ control_loop:
     # Projectile motion: aim above the target so the water's drop lands on it.
     # Off live: ros2 param set /control_loop ballistics_enabled false
     ballistics_enabled: true  # false = aim straight at the target
-    launch_speed: 9.5         # measured by test shots 2026-12-09 at 2 m (RUNBOOK.md, "Calibrate launch speed")
+    launch_speed: 7.0         # m/s (RUNBOOK.md, "Calibrate launch speed")
     gravity: 9.81             # m/s^2
     elevation_timeout: 0.5    # s: older /turret/elevation readings count as missing (no firing)
     # Nozzle tip relative to the camera lens, m: forward, left, up. Measured as about

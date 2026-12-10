@@ -41,7 +41,7 @@ const long BAUD = 115200;
 const unsigned long WATCHDOG_MS = 500;
 const byte LINE_MAX = 32;
 const unsigned long MAX_SHOT_MS = 1000;  // longest valve opening allowed
-const unsigned long PUMP_STARTUP_MS = 20000;  // pump run time after boot
+const unsigned long PUMP_STARTUP_MS = 25000;  // pump run time after boot
 const unsigned long MAX_PUMP_MS = 60000;      // longest P command allowed
 
 Servo pitchServo;
