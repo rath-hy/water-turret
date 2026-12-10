@@ -12,6 +12,7 @@ perception:
     camera_info_topic: /camera/camera/color/camera_info
     depth_topic: /camera/camera/aligned_depth_to_color/image_raw
     depth_scale: 0.001
+    max_depth_age: 0.2
     aruco_dictionary: DICT_5X5_50   # matches aruco_svg_files (5x5_AR<id>_150mm.svg)
     marker_size: 0.150        # MEASURE: printed tag's black square edge, m (150 mm at 100% print)
     target_id: -1             # -1 = any tag
@@ -34,19 +35,19 @@ control_loop:
     base_ki: 1.0              # tuned 2026-12-09: pushes the base out of its dead zone so it doesn't stall just off target
     base_kd: 1.0              # TUNE: damping, raise if the base overshoots
     max_base_speed: 1.0       # -1..1 scale
-    aim_tolerance_deg: 1.0    # smaller errors count as on target
+    aim_tolerance_deg: 5.0    # smaller errors count as on target
     target_timeout: 0.5       # s without a target message -> target lost
     stop_rate: 10.0           # Hz, STOP commands while no target
     # Shooting (valve only). Arm live: ros2 param set /control_loop fire_enabled true
     fire_enabled: true        # master switch: never shoots while false
-    fire_tolerance_deg: 2.0   # TUNE: yaw and pitch error must both be under this
-    fire_hold_time: 0.3       # TUNE: s on target before shooting
-    fire_duration_ms: 75      # TUNE: valve open time per shot (Arduino caps at 1000)
-    fire_cooldown: 0.4        # TUNE: s between shots
+    fire_tolerance_deg: 5.0   # TUNE: yaw and pitch error must both be under this
+    fire_hold_time: 0.1       # TUNE: s on target before shooting
+    fire_duration_ms: 1000    # TUNE: valve open time per shot (Arduino caps at 1000)
+    fire_cooldown: 0.08       # TUNE: s between shots
     # Projectile motion: aim above the target so the water's drop lands on it.
     # Off live: ros2 param set /control_loop ballistics_enabled false
     ballistics_enabled: true  # false = aim straight at the target
-    launch_speed: 7.0         # m/s (RUNBOOK.md, "Calibrate launch speed")
+    launch_speed: 7.4         # m/s (RUNBOOK.md, "Calibrate launch speed")
     gravity: 9.81             # m/s^2
     elevation_timeout: 0.5    # s: older /turret/elevation readings count as missing (no firing)
     # Nozzle tip relative to the camera lens, m: forward, left, up. Measured as about
@@ -68,4 +69,6 @@ serial_bridge:
     port: /dev/ttyACM0        # Arduino Uno; '' = dry run (only log)
     baud: 115200
     reconnect_period: 1.0     # s between attempts to open the port
+    read_period: 0.02
     level_pitch_deg: 115.0    # MEASURE: pitch servo angle with the gun level (PITCH_START in control.ino)
+    dry_run_start_pitch_deg: 115.0
